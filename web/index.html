@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>水跨桃園 AquaRoute Taoyuan — 桃園水文化科普 × AI 行程規劃互動地圖</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="styles.css?v=20261126-map-fix" />
+</head>
+<body>
+  <!-- 頂部導覽列 -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">🌊</div>
+      <div class="brand-text">
+        <h1>水跨桃園 <span class="brand-en">AquaRoute</span></h1>
+        <p>從石門水庫到千年藻礁・親子科普 × AI 智慧旅遊</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <!-- 水滴收集進度 -->
+      <button id="btn-passport" class="pill-btn passport-btn" title="查看我的水滴護照">
+        <span class="water-drop">💧</span>
+        <span class="progress-text">水滴護照 <strong id="badge-count">0</strong>/6</span>
+        <span class="progress-bar-mini"><span id="progress-fill" style="width: 0%"></span></span>
+      </button>
+
+      <!-- 漸進式資料保存狀態 (L1/L2/L3) -->
+      <div class="sync-group">
+        <span id="sync-status" class="sync-pill" title="L1 本機自動保存中">
+          <span class="dot-live"></span> 本機已存
+        </span>
+        <button id="btn-login" class="pill-btn login-btn">
+          <span id="login-label">🔗 登入同步</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區：左地圖 + 右AI規劃側欄 -->
+  <main class="app-layout">
+    <!-- 左側：互動地圖區 -->
+    <section class="map-section">
+      <!-- 圖層篩選列 -->
+      <div class="filter-bar">
+        <div class="filter-chips" id="filter-chips">
+          <button class="chip active" data-filter="all">🗺️ 全部景點</button>
+          <button class="chip" data-filter="water">💧 水域主軸</button>
+          <button class="chip" data-filter="heritage">🏛️ 古蹟文化</button>
+          <button class="chip" data-filter="factory">🏭 觀光工廠</button>
+          <button class="chip chip-food" data-filter="food">🍜 美食市集</button>
+          <button class="chip chip-seasonal" data-filter="seasonal">🌸 當期季節活動</button>
+        </div>
+        <button id="btn-storyline" class="storyline-toggle active" title="顯示水庫→埤塘→河川→海岸故事連線">
+          〰️ 水路故事線
+        </button>
+        <button id="btn-sync-api" class="storyline-toggle" title="即時從桃園觀光導覽網 Open API 抓取最新景點">
+          🌐 同步官方 API
+        </button>
+        <div id="map-focus-legend" class="map-focus-legend hidden" aria-live="polite">
+          <span>✨ 行程景點</span><span class="legend-dim">淡化：未排程</span>
+        </div>
+      </div>
+
+      <!-- Leaflet 地圖容器 -->
+      <div id="map" class="map-container"></div>
+
+      <!-- 地圖左下角當期市政活動浮動提示 -->
+      <div class="live-event-banner" id="live-event-banner">
+        <span class="badge-live">官方同步</span>
+        <span id="live-event-text">11月當期：大溪月眉花彩節・石門水庫賞楓季</span>
+        <a class="banner-link" href="https://travel.tycg.gov.tw/zh-tw/event/news" target="_blank" rel="noopener noreferrer">活動官網 ↗</a>
+        <button class="banner-close" id="close-banner" aria-label="關閉">×</button>
+      </div>
+    </section>
+
+    <!-- 右側：AI 智慧行程規劃面板 -->
+    <aside class="planner-sidebar">
+      <div class="sidebar-header">
+        <h2>🤖 AI 智慧行程規劃</h2>
+        <p>在地圖挑選想去的景點，AI 結合潮汐、季節與市政活動幫你串聯！</p>
+      </div>
+
+      <!-- 快速範例路線 -->
+      <div class="preset-bar">
+        <span class="preset-label">快速體驗：</span>
+        <button class="preset-btn" data-preset="family">👨‍👩‍👧 親子水文化</button>
+        <button class="preset-btn" data-preset="coast">🌊 海岸藻礁線</button>
+        <button class="preset-btn" data-preset="dam">🍁 石門賞楓行</button>
+        <button class="preset-btn preset-random" data-preset="random">🎲 懶人一鍵規劃</button>
+      </div>
+
+      <!-- 已選景點清單 -->
+      <div class="selected-box">
+        <div class="selected-header">
+          <span>已選景點 (<strong id="selected-count">0</strong>)</span>
+          <button id="btn-clear-selected" class="text-btn">清空</button>
+        </div>
+        <ul id="selected-list" class="selected-list">
+          <li class="empty-hint">👈 點擊地圖上的景點圖標，或使用上方「快速體驗」加入行程</li>
+        </ul>
+      </div>
+
+      <!-- AI 規劃條件設定 -->
+      <div class="ai-options">
+        <div class="option-row two-col">
+          <div>
+            <label>出遊天數</label>
+            <select id="opt-days">
+              <option value="1" selected>1 日遊（預設）</option>
+              <option value="2">2 日遊</option>
+              <option value="3">3 日遊</option>
+              <option value="4">4 日遊</option>
+              <option value="5">5 日遊</option>
+            </select>
+          </div>
+          <div>
+            <label>旅遊群體</label>
+            <select id="opt-audience">
+              <option value="family">👨‍👩‍👧 親子家庭</option>
+              <option value="explorer">🎒 深度遊客</option>
+              <option value="bike">🚲 單車漫遊</option>
+            </select>
+          </div>
+        </div>
+        <div id="days-recommend-hint" class="days-hint">💡 1 日遊建議選擇 <strong>3～5 個</strong>景點（不含午晚餐）</div>
+        <div class="option-row two-col">
+          <div>
+            <label>交通方式</label>
+            <select id="opt-transport">
+              <option value="car">🚗 自駕開車</option>
+              <option value="transit">🚌 大眾運輸/台灣好行</option>
+              <option value="youbike">🚲 YouBike 自行車</option>
+            </select>
+          </div>
+          <div>
+            <label>天氣情境</label>
+            <select id="opt-weather">
+              <option value="sunny">☀️ 晴天戶外</option>
+              <option value="rainy">🌧️ 雨天備案</option>
+            </select>
+          </div>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="opt-seasonal" checked />
+          <span>🌸 自動串聯桃園觀光導覽網當期活動</span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="opt-meals" checked />
+          <span>🍜 預留午／晚餐時間並推薦附近美食</span>
+        </label>
+      </div>
+
+      <button id="btn-generate" class="generate-btn">
+        ✨ AI 智慧串聯行程
+      </button>
+
+      <!-- AI 生成結果區 -->
+      <div id="itinerary-result" class="itinerary-result hidden">
+        <div class="result-header">
+          <h3>📅 桃園水路行程表</h3>
+          <div class="result-actions">
+            <button id="btn-share-trip" class="share-btn" title="複製分享連結">🔗 分享碼</button>
+            <button id="btn-export-txt" class="share-btn" title="下載文字行程表">📥 匯出</button>
+            <button id="btn-export-pdf" class="share-btn" title="列印或存成 PDF">🖨️ PDF</button>
+          </div>
+        </div>
+        <div id="ai-alerts" class="ai-alerts"></div>
+        <div id="timeline-list" class="timeline-list"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 懶人行程規劃入口 -->
+  <div id="lazy-plan-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lazy-plan-title">
+    <div class="modal-card lazy-plan-card">
+      <button class="modal-close" id="close-lazy-plan-modal" aria-label="關閉懶人規劃">×</button>
+      <div class="lazy-plan-header">
+        <span class="lazy-plan-kicker">AI 行程小幫手</span>
+        <h2 id="lazy-plan-title">🎲 懶人一鍵規劃</h2>
+        <p>選擇天數與出行方式，AI 會自動挑選每天的水文化景點，並預留用餐時間與附近餐點選項。</p>
+      </div>
+      <div class="lazy-plan-body">
+        <div class="lazy-plan-grid">
+          <div class="option-row">
+            <label for="lazy-days">想玩幾天？</label>
+            <select id="lazy-days">
+              <option value="1">1 日遊</option>
+              <option value="2">2 日遊</option>
+              <option value="3" selected>3 日遊</option>
+              <option value="4">4 日遊</option>
+              <option value="5">5 日遊</option>
+            </select>
+          </div>
+          <div class="option-row">
+            <label for="lazy-transport">怎麼移動？</label>
+            <select id="lazy-transport">
+              <option value="car">🚗 自駕開車</option>
+              <option value="transit">🚌 大眾運輸／台灣好行</option>
+              <option value="youbike">🚲 YouBike 自行車</option>
+            </select>
+          </div>
+          <div class="option-row">
+            <label for="lazy-audience">一起出發？</label>
+            <select id="lazy-audience">
+              <option value="family">👨‍👩‍👧 親子家庭</option>
+              <option value="explorer">🎒 深度遊客</option>
+              <option value="bike">🚲 單車漫遊</option>
+            </select>
+          </div>
+          <div class="option-row">
+            <label for="lazy-weather">天氣情境</label>
+            <select id="lazy-weather">
+              <option value="sunny">☀️ 晴天戶外</option>
+              <option value="rainy">🌧️ 雨天備案</option>
+            </select>
+          </div>
+        </div>
+        <div class="lazy-plan-note">🍜 每日會先保留用餐時間，再推薦鄰近餐點；你可以在行程卡中決定是否加入。</div>
+        <div class="lazy-plan-actions">
+          <button type="button" id="btn-lazy-plan" class="generate-btn">✨ AI 為我一鍵設計</button>
+          <button type="button" id="btn-open-manual-plan" class="manual-plan-btn">🗺️ 自己規劃</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 景點詳情與科普圖卡 Modal -->
+  <div id="spot-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card spot-modal-card">
+      <button class="modal-close" id="close-spot-modal">×</button>
+      <div class="spot-hero" id="spot-hero">
+        <span class="spot-category-tag" id="modal-category">水域主軸</span>
+        <div class="spot-emoji" id="modal-emoji">💧</div>
+        <h2 id="modal-title">景點名稱</h2>
+        <p id="modal-subtitle">副標題</p>
+      </div>
+
+      <div class="spot-body">
+        <!-- 水路故事位置 -->
+        <div class="water-story-pill" id="modal-story-pill">
+          🌊 水的旅程：源頭蓄水
+        </div>
+
+        <!-- 科普圖卡區 (兒童版 / 大眾版切換) -->
+        <div class="science-card">
+          <div class="science-header">
+            <span>🔬 水知識科普圖卡</span>
+            <div class="mode-switch">
+              <button class="mode-btn active" data-mode="kid">🧒 兒童版</button>
+              <button class="mode-btn" data-mode="adult">📱 大眾版</button>
+            </div>
+          </div>
+          <h4 id="science-title">科普標題</h4>
+          <p id="science-content">科普內容...</p>
+        </div>
+
+        <!-- 互動小測驗 (集章觸發) -->
+        <div class="quiz-box" id="quiz-box">
+          <div class="quiz-header">
+            <span>❓ 挑戰水知識拿徽章</span>
+            <span id="quiz-status" class="quiz-badge">未解鎖</span>
+          </div>
+          <p class="quiz-question" id="quiz-question">問題內容</p>
+          <div class="quiz-options" id="quiz-options"></div>
+          <p class="quiz-feedback" id="quiz-feedback"></p>
+        </div>
+
+        <!-- 底部操作按鈕 -->
+        <div class="spot-actions" id="modal-actions">
+          <a id="modal-event-link" class="event-ext-btn hidden" href="#" target="_blank" rel="noopener noreferrer">🌐 前往官方活動頁面 ↗</a>
+          <button id="btn-toggle-itinerary" class="primary-action-btn">➕ 加入行程清單</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 水滴護照 (集章冊) Modal -->
+  <div id="passport-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card passport-modal-card">
+      <button class="modal-close" id="close-passport-modal">×</button>
+      <div class="passport-header">
+        <h2>🏅 我的桃園水滴護照</h2>
+        <p>閱讀科普圖卡並答對挑戰題，收集 6 大桃園水文化徽章！</p>
+      </div>
+      <div class="badges-grid" id="badges-grid"></div>
+      <div class="passport-footer">
+        <p class="persistence-note">
+          💡 <strong>資料保存說明（L1–L3 漸進式架構）</strong>：您的集章進度已自動保存在本機瀏覽器。點擊「產生分享碼」可跨裝置找回，或綁定 LINE／桃園市民卡永久保存！
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 通知 -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="data.js"></script>
+  <script src="app.js?v=20261126-map-fix"></script>
+</body>
+</html>
