@@ -109,10 +109,21 @@ function initMap() {
 
 function renderMarkers() {
   markersLayer.clearLayers();
+  const plannedIds = new Set(
+    (currentPlanContext
+      ? currentPlanContext.dayBuckets.flat()
+      : state.selectedIds.map(id => SPOTS.find(s => s.id === id)).filter(Boolean)
+    ).filter(spot => !spot.isMealSlot).map(spot => spot.id)
+  );
   const filtered = SPOTS.filter(spot => {
+    // 已加入行程的沿途景點即使目前章節／分類篩選偏向水域，也保留在地圖上，
+    // 避免產生行程後看不到使用者剛選的文化、工廠或美食站點。
+    if (plannedIds.has(spot.id)) return true;
     if (activeChapter !== 'all' && spot.chapter !== activeChapter) return false;
     if (activeFilter === 'water') return spot.category === 'water';
-    if (activeFilter === 'all') return showAlongside || spot.category === 'water';
+    // 「全部」要真的顯示水域與沿途順路景點；先前受 showAlongside
+    // 影響，產生行程後切到全部仍只看得到水文化景點。
+    if (activeFilter === 'all') return true;
     return spot.category === activeFilter;
   });
   const plannedOrder = new Map();
@@ -631,6 +642,15 @@ function formatClock(totalMinutes) {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
+function transportIconSvg(transport) {
+  const paths = {
+    car: '<path d="M5 16h14l-1.2-5H6.2L5 16Zm2-5 1.5-3h7L17 11M7 16v2m10-2v2"/>',
+    transit: '<path d="M6 17h12V7H6v10Zm0-7h12M8 17v2m8-2v2M8 14h.01M16 14h.01"/>',
+    youbike: '<circle cx="7" cy="16" r="3"/><circle cx="17" cy="16" r="3"/><path d="M7 16l3-7h3l4 7m-7-7 2 3h3"/>'
+  };
+  return `<svg class="transport-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[transport] || paths.car}</svg>`;
+}
+
 function buildGoogleMapsLegUrl(spotA, spotB, transport) {
   const mode = transport === 'youbike' ? 'bicycling' : (transport === 'transit' ? 'transit' : 'driving');
   return `https://www.google.com/maps/dir/?api=1&origin=${spotA.lat},${spotA.lng}&destination=${spotB.lat},${spotB.lng}&travelmode=${mode}`;
@@ -826,7 +846,7 @@ function buildSpotReason(spot, startStr, sortMode, weather) {
     const chapter = CHAPTERS.find(ch => ch.id === spot.chapter);
     return `順流理由：${chapter?.label || '水路'}章，接續水從${chapter?.sublabel || '此段'}往下游的故事。`;
   }
-  return '最短路線理由：依與前一站的估算車程安排。';
+  return '';
 }
 
 // 🤖 AI 智慧行程規劃引擎
@@ -1027,7 +1047,7 @@ function renderItinerary() {
     map.setView(routeCoords[0], 13);
   }
 
-  const transportIcon = { car: 'CAR', transit: 'BUS', youbike: 'BIKE' }[transport];
+  const transportIcon = transportIconSvg(transport);
   const transportName = { car: '自駕', transit: '大眾運輸', youbike: 'YouBike' }[transport];
 
   const timelineEl = document.getElementById('timeline-list');
@@ -1090,14 +1110,13 @@ function renderItinerary() {
 
       clockMin += stay;
 
-      const audienceNote = spot.waterRole || (audience === 'family'
-        ? `親子推薦：開啟「兒童版」科普卡${BADGES.find(b => b.id === spot.badgeId)?.name ? `，現場答題解鎖「${BADGES.find(b => b.id === spot.badgeId).name}」` : ''}`
-        : spot.storyStep);
+      // 水的角色是固定資訊；親子提示不再複製到每一站。
+      const audienceNote = spot.waterRole || spot.storyStep || '';
       const reason = buildSpotReason(spot, startStr, sortMode, weather);
 
       exportLines.push(`${startStr}-${endStr} ${spot.name} (停留 ${stay} 分鐘)`);
       exportLines.push(`  水的角色：${spot.waterRole || spot.storyStep || '沿途順路景點'}`);
-      exportLines.push(`  排序理由：${reason}`);
+      if (reason) exportLines.push(`  排序理由：${reason}`);
       if (spot.officialUrl) exportLines.push(`  官方連結：${spot.officialUrl}`);
 
       let legHtml = '';
@@ -1121,7 +1140,7 @@ function renderItinerary() {
         exportLines.push(`  ↓ ${transportName} 約 ${leg.minutes} 分鐘 (${leg.km} km)${bikeWarn}`);
         legHtml = `
           <div class="transit-leg">
-            <span>${transportIcon} ${transportName}約 <strong>${leg.minutes} 分鐘</strong> (${leg.km} km)${bikeWarn}</span>
+            <span class="transit-summary"><span class="transport-mode" title="${transportName}" aria-label="${transportName}">${transportIcon}</span>${transportName}約 <strong>${leg.minutes} 分鐘</strong> (${leg.km} km)${bikeWarn}</span>
             <a href="${legUrl}" target="_blank" rel="noopener noreferrer">Google導航 ↗</a>
           </div>
         `;
@@ -1132,14 +1151,14 @@ function renderItinerary() {
           <div class="timeline-time">${startStr}<br><small style="font-weight:400;color:#64748b">${endStr}</small></div>
           <div class="timeline-content">
             <h4>${spot.emoji} ${spot.name} ${spot.mealBadge ? `<span class="meal-tag">${spot.mealBadge}</span>` : ''}<span class="stay-badge">停留 ${stay}分</span></h4>
-            <p>${audienceNote}${extraNote ? `<br><small style="color:#b45309">${extraNote}</small>` : ''}</p>
-            <div class="route-reason">${reason}</div>
+            ${(audienceNote || extraNote) ? `<p>${audienceNote}${extraNote ? `${audienceNote ? '<br>' : ''}<small class="timing-note">${extraNote}</small>` : ''}</p>` : ''}
+            ${reason ? `<div class="route-reason">${reason}</div>` : ''}
             ${spot.officialUrl ? `<a class="ext-event-link" href="${spot.officialUrl}" target="_blank" rel="noopener noreferrer">${spot.officialUrlLabel || '官方頁面'} ↗</a>` : ''}
           </div>
           <div class="reorder-controls">
             <button type="button" class="reorder-btn" title="上移順序" data-day="${dIdx}" data-idx="${sIdx}" data-dir="-1" ${sIdx === 0 ? 'disabled' : ''}>▲</button>
             <button type="button" class="reorder-btn" title="下移順序" data-day="${dIdx}" data-idx="${sIdx}" data-dir="1" ${sIdx === daySpots.length - 1 ? 'disabled' : ''}>▼</button>
-            <button type="button" class="reorder-btn btn-swap" title="換一個順路景點" data-day="${dIdx}" data-idx="${sIdx}">換一個</button>
+            <button type="button" class="reorder-btn btn-swap" title="更多行程操作：換一個順路景點" aria-label="更多行程操作" data-day="${dIdx}" data-idx="${sIdx}">⋯</button>
             <button type="button" class="reorder-btn btn-remove" title="從行程移除此站" data-day="${dIdx}" data-idx="${sIdx}">✕</button>
           </div>
         </div>
