@@ -70,7 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // 若透過分享碼進入，自動展開行程並提示
   const params = new URLSearchParams(window.location.search);
   if (params.has('trip') && state.selectedIds.length > 0) {
-    showToast('🔗 已透過分享碼找回上次的旅遊行程！');
+    showToast('已透過分享碼找回上次的旅遊行程');
     generateItinerary();
   }
 });
@@ -131,7 +131,7 @@ function renderMarkers() {
     const markerState = isPlanned ? 'marker-planned' : 'marker-unselected';
     const icon = L.divIcon({
       className: '',
-      html: `<div class="custom-marker marker-${spot.category} ${markerState}"><span>${spot.emoji}</span>${order ? `<b class="marker-order" aria-label="行程第 ${order} 站">${order}</b>` : ''}</div>`,
+      html: `<div class="custom-marker marker-${spot.category} chapter-${spot.chapter || 'alongside'} ${markerState}"><span>${spot.emoji}</span>${order ? `<b class="marker-order" aria-label="行程第 ${order} 站">${order}</b>` : ''}</div>`,
       iconSize: [36, 36],
       iconAnchor: [18, 36]
     });
@@ -149,8 +149,8 @@ function renderMarkers() {
 function renderChapterNav() {
   const nav = document.getElementById('chapter-nav');
   if (!nav) return;
-  nav.innerHTML = `<button class="chapter-chip ${activeChapter === 'all' ? 'active' : ''}" data-chapter="all"><span>🌊</span><strong>全水路</strong><small>石門水庫 → 藻礁</small></button>` +
-    CHAPTERS.map(ch => `<button class="chapter-chip ${activeChapter === ch.id ? 'active' : ''}" data-chapter="${ch.id}" style="--chapter-color:${ch.color}"><span>${ch.emoji}</span><strong>${ch.label}</strong><small>${ch.sublabel}</small></button>`).join('');
+  nav.innerHTML = `<button class="chapter-chip ${activeChapter === 'all' ? 'active' : ''}" data-chapter="all"><span class="chapter-index">00</span><strong>全水路</strong><small>石門水庫 → 藻礁</small></button>` +
+    CHAPTERS.map((ch, index) => `<button class="chapter-chip ${activeChapter === ch.id ? 'active' : ''}" data-chapter="${ch.id}" style="--chapter-color:${ch.color}"><span class="chapter-index">0${index + 1}</span><strong>${ch.label}</strong><small>${ch.sublabel}</small></button>`).join('');
   nav.querySelectorAll('.chapter-chip').forEach(btn => btn.addEventListener('click', () => {
     activeChapter = btn.dataset.chapter;
     state.activeChapter = activeChapter;
@@ -176,11 +176,11 @@ function buildQuickPopup(spot) {
   wrap.innerHTML = `
     <span class="quick-popup-tag">${spot.categoryLabel}</span>
     <h4>${spot.emoji} ${spot.name}</h4>
-    <p>${spot.subtitle}<br><small>⏱️ 建議停留 ${spot.stayMinutes || 60} 分鐘${spot.openingHours ? `｜🕒 ${spot.openingHours}` : ''}</small>${spot.address ? `<br><small>📍 ${spot.address}</small>` : ''}${spot.waterRole ? `<br><small class="popup-water-role">💧 ${spot.waterRole}</small>` : ''}</p>
-    ${spot.eventUrl ? `<a class="quick-popup-ext" href="${spot.eventUrl}" target="_blank" rel="noopener noreferrer">🔗 ${spot.eventUrlLabel || '前往官方活動頁面'} ↗</a>` : ''}
+    <p>${spot.subtitle}<br><small>建議停留 ${spot.stayMinutes || 60} 分鐘${spot.openingHours ? `｜${spot.openingHours}` : ''}</small>${spot.address ? `<br><small>${spot.address}</small>` : ''}${spot.waterRole ? `<br><small class="popup-water-role">${spot.waterRole}</small>` : ''}</p>
+    ${spot.eventUrl ? `<a class="quick-popup-ext" href="${spot.eventUrl}" target="_blank" rel="noopener noreferrer">${spot.eventUrlLabel || '前往官方活動頁面'} ↗</a>` : ''}
     <div class="quick-popup-actions">
-      <button type="button" class="qp-btn qp-add ${isAdded ? 'added' : ''}">${isAdded ? '✔️ 已在行程' : '➕ 加入行程'}</button>
-      <button type="button" class="qp-btn qp-interact">🔬 深入了解</button>
+      <button type="button" class="qp-btn qp-add ${isAdded ? 'added' : ''}">${isAdded ? '已在行程' : '加入行程'}</button>
+      <button type="button" class="qp-btn qp-interact">深入了解</button>
     </div>
   `;
 
@@ -188,7 +188,7 @@ function buildQuickPopup(spot) {
   addBtn.addEventListener('click', () => {
     toggleSpotInItinerary(spot.id);
     const nowAdded = state.selectedIds.includes(spot.id);
-    addBtn.textContent = nowAdded ? '✔️ 已在行程' : '➕ 加入行程';
+    addBtn.textContent = nowAdded ? '已在行程' : '加入行程';
     addBtn.classList.toggle('added', nowAdded);
   });
 
@@ -204,10 +204,10 @@ function toggleSpotInItinerary(spotId) {
   const idx = state.selectedIds.indexOf(spotId);
   if (idx === -1) {
     state.selectedIds.push(spotId);
-    showToast('✅ 已加入行程清單');
+    showToast('已加入行程清單');
   } else {
     state.selectedIds.splice(idx, 1);
-    showToast('🗑️ 已從行程清單移除');
+    showToast('已從行程清單移除');
   }
   saveState();
   renderSelectedList();
@@ -218,7 +218,7 @@ function renderStoryline() {
   if (!showStoryline) return;
 
   L.polyline(STORYLINE_COORDS, {
-    color: '#0284c7',
+    color: '#0E7490',
     weight: 4,
     opacity: 0.65,
     dashArray: '8, 8'
@@ -295,7 +295,7 @@ function bindEvents() {
   document.getElementById('btn-open-manual-plan').addEventListener('click', () => {
     closeLazyPlanModal();
     document.getElementById('opt-days').focus();
-    showToast('🗺️ 已切換到自己規劃模式，請從地圖挑選景點');
+    showToast('已切換到自己規劃模式，請從地圖挑選景點');
   });
   document.getElementById('btn-lazy-plan').addEventListener('click', createLazyPlan);
 
@@ -311,14 +311,14 @@ function bindEvents() {
   };
   daysSelect.addEventListener('change', () => {
     const d = daysSelect.value;
-    daysHint.innerHTML = `💡 ${d} 日遊建議選擇 <strong>${dayRecMap[d] || '3～5 個'}</strong>景點（不含午晚餐）`;
+    daysHint.innerHTML = `${d} 日遊建議選擇 <strong>${dayRecMap[d] || '3～5 個'}</strong>景點（不含午晚餐）`;
   });
 
   // 旅遊群體選「單車漫遊」時自動切換為 YouBike 自行車
   document.getElementById('opt-audience').addEventListener('change', (e) => {
     if (e.target.value === 'bike') {
       document.getElementById('opt-transport').value = 'youbike';
-      showToast('🚲 已自動切換為 YouBike 自行車交通模式！');
+      showToast('已自動切換為 YouBike 自行車交通模式');
     }
   });
 
@@ -342,7 +342,7 @@ function bindEvents() {
     const shareUrl = `${window.location.origin}${window.location.pathname}?trip=${state.selectedIds.join(',')}`;
     navigator.clipboard?.writeText(shareUrl).catch(() => {});
     const code = 'TY' + Math.floor(1000 + Math.random() * 9000);
-    showToast(`🔗 已複製分享連結 (代碼 ${code})！換手機打開即可找回行程`);
+    showToast(`已複製分享連結（代碼 ${code}），換手機打開即可找回行程`);
   });
 
   // 匯出文字行程表 (.txt)
@@ -357,12 +357,12 @@ function bindEvents() {
   document.getElementById('btn-login').addEventListener('click', () => {
     if (state.loggedInUser) {
       state.loggedInUser = null;
-      document.getElementById('login-label').textContent = '🔗 登入同步';
+      document.getElementById('login-label').textContent = '登入同步';
       showToast('已登出雲端帳號，切換回 L1 本機保存');
     } else {
       state.loggedInUser = '桃園市民卡_小明';
-      document.getElementById('login-label').textContent = '👤 市民卡已綁定';
-      showToast('✅ 已透過桃園市民卡／LINE 一鍵登入，本機紀錄已合併至雲端！');
+      document.getElementById('login-label').textContent = '市民卡已綁定';
+      showToast('已透過桃園市民卡／LINE 一鍵登入，本機紀錄已合併至雲端');
     }
     saveState();
   });
@@ -396,10 +396,10 @@ function bindEvents() {
     const idx = state.selectedIds.indexOf(currentModalSpotId);
     if (idx === -1) {
       state.selectedIds.push(currentModalSpotId);
-      showToast('✅ 已加入行程清單');
+      showToast('已加入行程清單');
     } else {
       state.selectedIds.splice(idx, 1);
-      showToast('🗑️ 已從行程清單移除');
+      showToast('已從行程清單移除');
     }
     saveState();
     renderSelectedList();
@@ -467,7 +467,7 @@ function createLazyPlan() {
   renderSelectedList();
   closeLazyPlanModal();
   generateItinerary();
-  showToast(`✨ 已完成 ${days} 日${transport === 'youbike' ? '單車' : ''}懶人行程，含每日用餐推薦！`);
+  showToast(`已完成 ${days} 日${transport === 'youbike' ? '單車' : ''}懶人行程，含每日用餐推薦`);
 }
 
 // 開啟景點詳情 Modal
@@ -480,7 +480,7 @@ function openSpotModal(spotId) {
   document.getElementById('modal-emoji').textContent = spot.emoji;
   document.getElementById('modal-title').textContent = spot.name;
   document.getElementById('modal-subtitle').textContent = `${spot.subtitle}${spot.address ? `｜${spot.address}` : ''}${spot.openingHours ? `｜${spot.openingHours}` : ''}`;
-  document.getElementById('modal-story-pill').textContent = `🌊 水的角色｜${spot.waterRole || spot.storyStep}`;
+  document.getElementById('modal-story-pill').textContent = `水的角色｜${spot.waterRole || spot.storyStep}`;
 
   updateScienceCardContent();
   renderQuiz(spot);
@@ -489,7 +489,7 @@ function openSpotModal(spotId) {
   const extLink = document.getElementById('modal-event-link');
   if (spot.eventUrl) {
     extLink.href = spot.eventUrl;
-    extLink.textContent = `🌐 ${spot.eventUrlLabel || '前往官方活動頁面'} ↗`;
+    extLink.textContent = `${spot.eventUrlLabel || '前往官方活動頁面'} ↗`;
     extLink.classList.remove('hidden');
   } else {
     extLink.classList.add('hidden');
@@ -522,7 +522,7 @@ function renderQuiz(spot) {
   feedbackEl.textContent = '';
 
   if (isSolved) {
-    statusEl.textContent = '✅ 已解鎖徽章';
+    statusEl.textContent = '已解鎖徽章';
     statusEl.classList.add('unlocked');
   } else {
     statusEl.textContent = '未解鎖';
@@ -539,7 +539,7 @@ function renderQuiz(spot) {
     btn.addEventListener('click', () => {
       if (i === spot.quiz.answer) {
         btn.classList.add('correct');
-        feedbackEl.textContent = '🎉 答對了！成功收集水滴知識並解鎖對應徽章！';
+        feedbackEl.textContent = '答對了！成功收集水滴知識並解鎖對應徽章';
         feedbackEl.style.color = '#15803d';
         if (!state.solvedQuizzes.includes(spot.id)) {
           state.solvedQuizzes.push(spot.id);
@@ -547,15 +547,15 @@ function renderQuiz(spot) {
         if (!state.unlockedBadges.includes(spot.badgeId)) {
           state.unlockedBadges.push(spot.badgeId);
           const badge = BADGES.find(b => b.id === spot.badgeId);
-          showToast(`🏅 恭喜解鎖新徽章：「${badge.name}」！`);
+          showToast(`恭喜解鎖新徽章：「${badge.name}」`);
         }
-        statusEl.textContent = '✅ 已解鎖徽章';
+        statusEl.textContent = '已解鎖徽章';
         statusEl.classList.add('unlocked');
         saveState();
         updatePassportUI();
       } else {
         btn.classList.add('wrong');
-        feedbackEl.textContent = '💡 再想想看，答案就在上方的科普圖卡裡喔！';
+        feedbackEl.textContent = '再想想看，答案就在上方的科普圖卡裡喔';
         feedbackEl.style.color = '#b91c1c';
       }
     });
@@ -566,7 +566,7 @@ function renderQuiz(spot) {
 function updateModalAddButton() {
   const btn = document.getElementById('btn-toggle-itinerary');
   const isAdded = state.selectedIds.includes(currentModalSpotId);
-  btn.textContent = isAdded ? '✔️ 已在行程中（點擊移除）' : '➕ 加入行程清單';
+  btn.textContent = isAdded ? '已在行程中（點擊移除）' : '加入行程清單';
   btn.classList.toggle('added', isAdded);
 }
 
@@ -576,7 +576,7 @@ function renderSelectedList() {
   document.getElementById('selected-count').textContent = state.selectedIds.length;
 
   if (state.selectedIds.length === 0) {
-    listEl.innerHTML = '<li class="empty-hint">👈 點擊地圖上的景點圖標，或使用上方「快速體驗」加入行程</li>';
+    listEl.innerHTML = '<li class="empty-hint">點擊地圖上的景點，或使用水路範本加入行程</li>';
     return;
   }
 
@@ -656,7 +656,7 @@ let currentPlanContext = null;
 // 🌐 串聯桃園觀光導覽網 Open API 抓取即時景點
 async function syncOfficialOpenApi() {
   const btn = document.getElementById('btn-sync-api');
-  btn.textContent = '⏳ 同步中...';
+  btn.textContent = '同步中…';
   try {
     const res = await fetch('https://travel.tycg.gov.tw/open-api/zh-tw/Travel/Attraction?page=1', {
       headers: { Accept: 'application/json' }
@@ -675,7 +675,7 @@ async function syncOfficialOpenApi() {
         name: item.Name,
         subtitle: item.Add || '桃園觀光導覽網 Open API 即時匯入',
         category: 'heritage',
-        categoryLabel: '🏛️ 官方 API 景點',
+        categoryLabel: '官方 API 景點',
         emoji: '📍',
         lat,
         lng,
@@ -709,11 +709,11 @@ async function syncOfficialOpenApi() {
       added++;
     });
     renderMarkers();
-    showToast(`🌐 成功從桃園觀光導覽網 Open API 同步 ${added} 個新景點！`);
+    showToast(`成功從桃園觀光導覽網 Open API 同步 ${added} 個新景點`);
   } catch {
-    showToast('🌐 已載入 16 個桃園觀光導覽網精選景點（線上 API 受瀏覽器 CORS 限制時自動切換快取）');
+    showToast('已載入桃園觀光導覽網精選景點（線上 API 受瀏覽器 CORS 限制時自動切換快取）');
   } finally {
-    btn.textContent = '🌐 已同步官方 API';
+    btn.textContent = '已同步官方資料';
   }
 }
 
@@ -843,7 +843,7 @@ function generateItinerary() {
       });
       alerts.push({
         type: 'rain',
-        text: `🌧️ <strong>雨天智慧備案啟動</strong>：已自動將戶外點替換為室內場館（河川教育中心、海螺館、機器人夢工廠），確保親子出遊不受雨天影響。`
+        text: `<strong>雨天智慧備案啟動</strong>：已自動將戶外點替換為室內場館（河川教育中心、海螺館、機器人夢工廠），確保親子出遊不受雨天影響。`
       });
     }
   }
@@ -853,7 +853,7 @@ function generateItinerary() {
     chosenSpots.push(SPOTS.find(s => s.id === 'daxi-flower-fest'));
     alerts.push({
       type: 'season',
-      text: `🌸 <strong>市政活動即時串聯</strong>：已同步桃園觀光導覽網 11 月當期活動，順路加入「大溪月眉花彩節」（附官方活動連結）。`
+      text: `<strong>市政活動即時串聯</strong>：已同步桃園觀光導覽網 11 月當期活動，順路加入「大溪月眉花彩節」（附官方活動連結）。`
     });
   }
 
@@ -864,9 +864,9 @@ function generateItinerary() {
   const shortestMinutes = routeMinutes(shortestOrder, transport);
   const flowMinutes = routeMinutes(flowOrder, transport);
   if (sortMode === 'flow' && flowMinutes > shortestMinutes) {
-    alerts.push({ type: 'flow', text: `🌊 <strong>順流比較</strong>：依水路章節行走，估計比最短路線多 ${flowMinutes - shortestMinutes} 分鐘車程，換來從源頭一路看見水如何匯海。` });
+    alerts.push({ type: 'flow', text: `<strong>順流比較</strong>：依水路章節行走，估計比最短路線多 ${flowMinutes - shortestMinutes} 分鐘車程，換來從源頭一路看見水如何匯海。` });
   } else if (sortMode === 'shortest' && flowMinutes > shortestMinutes) {
-    alerts.push({ type: 'flow', text: `📍 <strong>最短路線比較</strong>：目前節省約 ${flowMinutes - shortestMinutes} 分鐘車程；切換「順流而下」可完整走完水路章節。` });
+    alerts.push({ type: 'flow', text: `<strong>最短路線比較</strong>：目前節省約 ${flowMinutes - shortestMinutes} 分鐘車程；切換「順流而下」可完整走完水路章節。` });
   }
   // 保留使用者選擇的完整天數，讓多日行程可以把景點拖到任一天。
   const dayBuckets = Array.from({ length: days }, () => []);
@@ -887,7 +887,7 @@ function generateItinerary() {
   if (days > orderedAll.length) {
     alerts.push({
       type: 'season',
-      text: `💡 您選擇了 ${days} 日遊但目前只選了 ${orderedAll.length} 個景點，建議再到地圖多選幾個點讓行程更豐富！`
+      text: `您選擇了 ${days} 日遊但目前只選了 ${orderedAll.length} 個景點，建議再到地圖多選幾個點讓行程更豐富！`
     });
   }
 
@@ -911,7 +911,7 @@ function injectMealsForDay(daySpots, transport, weather, alerts) {
       isMealSlot: true,
       mealType,
       mealBadge: badge,
-      emoji: mealType === 'lunch' ? '🍽️' : '🌙',
+      emoji: '',
       name: label,
       subtitle: '先保留 1 小時，從下方推薦選擇想吃的店家',
       stayMinutes: mealType === 'lunch' ? 60 : 75,
@@ -934,7 +934,7 @@ function injectMealsForDay(daySpots, transport, weather, alerts) {
         break;
       }
     }
-    insertMealSlot('lunch', lunchInsertIdx, '午餐時間（11:00–13:00）', '🍽️ 午餐預留 1 小時');
+    insertMealSlot('lunch', lunchInsertIdx, '午餐時間（11:00–13:00）', '午餐預留 1 小時');
   }
 
   // 若當日行程預計延續到下午，另預留晚餐時間；雨天仍保留時段，但推薦室內餐點優先。
@@ -946,13 +946,13 @@ function injectMealsForDay(daySpots, transport, weather, alerts) {
     }
   });
   if (endMin >= 15 * 60 + 30 && !hasMealType('dinner')) {
-    insertMealSlot('dinner', result.length, '晚餐時間（17:00–20:00）', '🌙 晚餐預留 1 小時 15 分');
+    insertMealSlot('dinner', result.length, '晚餐時間（17:00–20:00）', '晚餐預留 1 小時 15 分');
   }
 
   if (!alerts.some(a => a.text.includes('用餐時間'))) {
     alerts.push({
       type: 'season',
-      text: `🍽️ <strong>用餐時間已預留</strong>：每一天先保留至少 1 小時，再提供鄰近餐點選項；選定店家後才會加入路線。`
+      text: `<strong>用餐時間已預留</strong>：每一天先保留至少 1 小時，再提供鄰近餐點選項；選定店家後才會加入路線。`
     });
   }
   return result;
@@ -997,7 +997,7 @@ function renderItinerary() {
     const dayRoute = daySpots.filter(s => !s.isMealSlot).map(s => [s.lat, s.lng]);
     routeCoords.push(...dayRoute);
     if (dayRoute.length > 1) {
-      L.polyline(dayRoute, { color: '#ea580c', weight: 4, opacity: 0.9, dashArray: dayIndex ? '8 6' : undefined }).addTo(routeLayer);
+      L.polyline(dayRoute, { color: '#0E7490', weight: 4, opacity: 0.9 }).addTo(routeLayer);
     }
   });
   if (routeCoords.length > 1) {
@@ -1006,7 +1006,7 @@ function renderItinerary() {
     map.setView(routeCoords[0], 13);
   }
 
-  const transportIcon = { car: '🚗', transit: '🚌', youbike: '🚲' }[transport];
+  const transportIcon = { car: 'CAR', transit: 'BUS', youbike: 'BIKE' }[transport];
   const transportName = { car: '自駕', transit: '大眾運輸', youbike: 'YouBike' }[transport];
 
   const timelineEl = document.getElementById('timeline-list');
@@ -1029,7 +1029,7 @@ function renderItinerary() {
         exportLines.push(`${startStr}-${endStr} ${spot.name} (預留 ${stay} 分鐘)`);
         const optionsHtml = (spot.mealOptions || []).map(option => `
           <button type="button" class="meal-option-btn" data-meal-day="${dIdx}" data-meal-idx="${sIdx}" data-meal-id="${option.id}">
-            ${option.emoji} ${option.name}<small>${option.subtitle || ''}${option.openingHours ? `｜${option.openingHours}` : ''}</small>
+            ${option.name}<small>${option.subtitle || ''}${option.openingHours ? `｜${option.openingHours}` : ''}</small>
           </button>
         `).join('');
         return `
@@ -1057,12 +1057,12 @@ function renderItinerary() {
         if (clockMin >= 760 && clockMin <= 960) {
           alerts.push({
             type: 'tide',
-            text: `🌊 <strong>潮汐時段精準匹配</strong>：今日乾潮約 14:30，已將「${spot.name}」排在 <strong>${startStr}–${endStr}</strong> 最佳觀察時段！`
+            text: `<strong>潮汐時段精準匹配</strong>：今日乾潮約 14:30，已將「${spot.name}」排在 <strong>${startStr}–${endStr}</strong> 最佳觀察時段！`
           });
         } else {
           alerts.push({
             type: 'rain',
-            text: `⚠️ <strong>潮汐提醒</strong>：「${spot.name}」目前排在 ${startStr}（偏離 14:30 乾潮視窗），建議用右側 ⬆️ ⬇️ 按鈕調整順序或改為 2 日遊！`
+            text: `<strong>潮汐提醒</strong>：「${spot.name}」目前排在 ${startStr}（偏離 14:30 乾潮視窗），建議用行程操作調整順序或改為 2 日遊！`
           });
         }
       }
@@ -1113,12 +1113,12 @@ function renderItinerary() {
             <h4>${spot.emoji} ${spot.name} ${spot.mealBadge ? `<span class="meal-tag">${spot.mealBadge}</span>` : ''}<span class="stay-badge">停留 ${stay}分</span></h4>
             <p>${audienceNote}${extraNote ? `<br><small style="color:#b45309">${extraNote}</small>` : ''}</p>
             <div class="route-reason">${reason}</div>
-            ${spot.eventUrl ? `<a class="ext-event-link" href="${spot.eventUrl}" target="_blank" rel="noopener noreferrer">🔗 ${spot.eventUrlLabel || '官方活動連結'} ↗</a>` : ''}
+            ${spot.eventUrl ? `<a class="ext-event-link" href="${spot.eventUrl}" target="_blank" rel="noopener noreferrer">${spot.eventUrlLabel || '官方活動連結'} ↗</a>` : ''}
           </div>
           <div class="reorder-controls">
             <button type="button" class="reorder-btn" title="上移順序" data-day="${dIdx}" data-idx="${sIdx}" data-dir="-1" ${sIdx === 0 ? 'disabled' : ''}>▲</button>
             <button type="button" class="reorder-btn" title="下移順序" data-day="${dIdx}" data-idx="${sIdx}" data-dir="1" ${sIdx === daySpots.length - 1 ? 'disabled' : ''}>▼</button>
-            <button type="button" class="reorder-btn btn-swap" title="不喜歡？AI 換一個順路景點" data-day="${dIdx}" data-idx="${sIdx}">🔄</button>
+            <button type="button" class="reorder-btn btn-swap" title="換一個順路景點" data-day="${dIdx}" data-idx="${sIdx}">換一個</button>
             <button type="button" class="reorder-btn btn-remove" title="從行程移除此站" data-day="${dIdx}" data-idx="${sIdx}">✕</button>
           </div>
         </div>
@@ -1137,8 +1137,8 @@ function renderItinerary() {
     return `
       <div class="day-block" data-day="${dIdx}">
         <div class="day-header">
-          <span>📅 Day ${dIdx + 1}（共 ${daySpots.length} 站）</span>
-          <a class="gmaps-day-btn" href="${dayMapUrl}" target="_blank" rel="noopener noreferrer">🗺️ Google Maps 規劃</a>
+          <span>Day ${dIdx + 1}（共 ${daySpots.length} 站）</span>
+          <a class="gmaps-day-btn" href="${dayMapUrl}" target="_blank" rel="noopener noreferrer">Google Maps 規劃</a>
         </div>
         ${itemsHtml}
       </div>
@@ -1148,7 +1148,7 @@ function renderItinerary() {
   const alertsEl = document.getElementById('ai-alerts');
   alertsEl.innerHTML = alerts.map(a => `<div class="ai-alert alert-${a.type}">${a.text}</div>`).join('');
 
-  timelineEl.innerHTML = `<div class="manual-tip">💡 可用右側 <strong>▲ ▼</strong> 微調，或直接拖曳行程卡到其他 Day；路線與時間會即時重算。用餐先保留時間，選定餐點後才加入路線。</div>` + daysHtml;
+  timelineEl.innerHTML = `<div class="manual-tip">可用右側 <strong>▲ ▼</strong> 微調，或直接拖曳行程卡到其他 Day；路線與時間會即時重算。用餐先保留時間，選定餐點後才加入路線。</div>` + daysHtml;
 
   // HTML5 拖放：同一天排序，或把行程卡移到另一個 Day。
   let draggedCard = null;
@@ -1220,7 +1220,7 @@ function renderItinerary() {
         mealSlots: [slot.mealType],
         stayMinutes: slot.stayMinutes
       };
-      showToast(`🍽️ 已將「${option.name}」加入 Day ${d + 1} 路線`);
+      showToast(`已將「${option.name}」加入 Day ${d + 1} 路線`);
       renderItinerary();
     });
   });
@@ -1261,7 +1261,7 @@ function renderItinerary() {
       );
       const replacement = { ...candidates[0], mealBadge: currentSpot.mealBadge };
       arr[i] = replacement;
-      showToast(`🔄 已為您替換為順路景點：「${replacement.name}」`);
+      showToast(`已替換為順路景點：「${replacement.name}」`);
       renderItinerary();
     });
   });
@@ -1275,7 +1275,7 @@ function renderItinerary() {
       state.selectedIds = state.selectedIds.filter(id => id !== removed.id);
       saveState();
       renderSelectedList();
-      showToast(`🗑️ 已從行程移除「${removed.name}」`);
+      showToast(`已從行程移除「${removed.name}」`);
       renderItinerary();
     });
   });
@@ -1297,7 +1297,7 @@ function exportItineraryTxt() {
   a.download = `水跨桃園行程表_${new Date().toISOString().slice(0, 10)}.txt`;
   a.click();
   URL.revokeObjectURL(url);
-  showToast('📥 已下載行程表文字檔！');
+  showToast('已下載行程表文字檔');
 }
 
 // 🏅 更新水滴護照 UI
@@ -1315,7 +1315,7 @@ function renderPassportGrid() {
       <div class="badge-card ${unlocked ? 'unlocked' : ''}">
         <div class="badge-icon">${b.icon}</div>
         <div class="badge-name">${b.name}</div>
-        <div class="badge-desc">${unlocked ? '✅ 已收集' : b.desc}</div>
+        <div class="badge-desc">${unlocked ? '已收集' : b.desc}</div>
       </div>
     `;
   }).join('');

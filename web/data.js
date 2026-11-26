@@ -795,10 +795,10 @@ const WATER_ROUTE_META = {
 };
 
 const CHAPTERS = [
-  { id: 'source', label: '源頭', sublabel: '蓄水成為起點', emoji: '🏔️', color: '#1d6f8a' },
-  { id: 'branch', label: '分流', sublabel: '埤塘留住雨水', emoji: '🪷', color: '#2f8f83' },
-  { id: 'through', label: '貫穿', sublabel: '河川走進城市', emoji: '🌿', color: '#4d8c58' },
-  { id: 'sea', label: '匯海', sublabel: '潮間帶接住河流', emoji: '🪸', color: '#c46b3c' }
+  { id: 'source', label: '源頭', sublabel: '蓄水成為起點', emoji: '🏔️', color: '#1E5AA8' },
+  { id: 'branch', label: '分流', sublabel: '埤塘留住雨水', emoji: '🪷', color: '#0E7490' },
+  { id: 'through', label: '貫穿', sublabel: '河川走進城市', emoji: '🌿', color: '#13A89E' },
+  { id: 'sea', label: '匯海', sublabel: '潮間帶接住河流', emoji: '🪸', color: '#5CBF8A' }
 ];
 
 SPOTS.forEach(spot => {
