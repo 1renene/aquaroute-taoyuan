@@ -778,14 +778,72 @@ SPOTS.push(
   makeFoodSpot({ id: 'senlin-riverside-cafe', name: '森鄰水岸景觀咖啡館', district: '復興區', address: '桃園市復興區澤仁里溪口台2號', subtitle: '大漢溪谷景觀咖啡與下午茶', lat: 24.8384, lng: 121.3618, mealType: 'dinner', mealSlots: ['lunch', 'dinner'], stayMinutes: 90, hours: '10:00–19:00', highlight: '可眺望大漢溪與新溪口吊橋，提供排餐、火鍋與下午茶。', emoji: '☕' })
 );
 
+// 水路主架構欄位。以集中式補值保留舊分享碼與官方 API 動態景點的相容性。
+const WATER_ROUTE_META = {
+  'shimen-dam': { chapter: 'source', flowOrder: 10, waterRole: '把大漢溪的雨水收進桃園的生命水庫。', waterSensitive: { tide: false, rain: true, season: true }, indoorAlt: 'hengshan-art' },
+  'xiaowulai-skywalk': { chapter: 'source', flowOrder: 20, waterRole: '從山谷瀑布看見大漢溪上游的集水地景。', waterSensitive: { tide: false, rain: true, season: true }, indoorAlt: 'shimen-fish-street' },
+  'bade-pond': { chapter: 'branch', flowOrder: 30, waterRole: '桃園先民把坡地雨水留成千塘灌溉網。', waterSensitive: { tide: false, rain: true, season: true }, indoorAlt: 'hengshan-art' },
+  'qingpu-pond': { chapter: 'branch', flowOrder: 40, waterRole: '灌溉埤塘轉身成為城市的海綿與公共客廳。', waterSensitive: { tide: false, rain: true, season: true }, indoorAlt: 'hengshan-art' },
+  'sankeng-riverside': { chapter: 'branch', flowOrder: 45, waterRole: '湧泉、生態池與河濱自行車道串起山城水岸。', waterSensitive: { tide: false, rain: true, season: true }, indoorAlt: 'shimen-fish-street' },
+  'laojie-river': { chapter: 'through', flowOrder: 50, waterRole: '從被加蓋的臭水溝，重新成為穿城的公共河川。', waterSensitive: { tide: false, rain: true, season: false }, indoorAlt: 'laojie-river' },
+  'nankan-riverside': { chapter: 'through', flowOrder: 60, waterRole: '沿著北桃園水岸，看見工業城市的河川復育。', waterSensitive: { tide: false, rain: true, season: false }, indoorAlt: 'shanyi-robot' },
+  'hutoushan-park': { chapter: 'through', flowOrder: 62, waterRole: '從環境復育的山丘眺望南崁溪流域，理解城市如何照顧水。', waterSensitive: { tide: false, rain: true, season: true }, indoorAlt: 'shanyi-robot' },
+  'yongan-harbor': { chapter: 'through', flowOrder: 65, waterRole: '在海岸聚落讀懂漁港、潮流與生活的關係。', waterSensitive: { tide: true, rain: true, season: true }, indoorAlt: 'yongan-conch' },
+  'xucuogang': { chapter: 'sea', flowOrder: 70, waterRole: '河流把養分帶到河口，成為候鳥的潮間帶旅館。', waterSensitive: { tide: true, rain: true, season: true }, indoorAlt: 'yongan-conch' },
+  'xinwu-green-tunnel': { chapter: 'sea', flowOrder: 80, waterRole: '沿著海岸水圳與林帶，慢慢走進藻礁生活圈。', waterSensitive: { tide: true, rain: true, season: true }, indoorAlt: 'yongan-conch' },
+  'guanxin-reef': { chapter: 'sea', flowOrder: 90, waterRole: '乾潮時露出的千年藻礁，讓水的旅程匯入大海。', waterSensitive: { tide: true, rain: true, season: true }, indoorAlt: 'yongan-conch' }
+};
+
+const CHAPTERS = [
+  { id: 'source', label: '源頭', sublabel: '蓄水成為起點', emoji: '🏔️', color: '#1d6f8a' },
+  { id: 'branch', label: '分流', sublabel: '埤塘留住雨水', emoji: '🪷', color: '#2f8f83' },
+  { id: 'through', label: '貫穿', sublabel: '河川走進城市', emoji: '🌿', color: '#4d8c58' },
+  { id: 'sea', label: '匯海', sublabel: '潮間帶接住河流', emoji: '🪸', color: '#c46b3c' }
+];
+
+SPOTS.forEach(spot => {
+  const meta = WATER_ROUTE_META[spot.id];
+  spot.chapter = meta?.chapter || null;
+  spot.flowOrder = meta?.flowOrder ?? null;
+  spot.waterRole = meta?.waterRole || (spot.category === 'water' ? '沿著水的路徑，補上一段桃園生活故事。' : null);
+  spot.waterSensitive = meta?.waterSensitive || { tide: Boolean(spot.needsTide), rain: Boolean(!spot.indoor), season: spot.category === 'seasonal' };
+  spot.indoorAlt = meta?.indoorAlt || null;
+});
+
+// 三張水議題卡：把景點背後的公共討論放回水路脈絡，並保留可查證來源。
+const WATER_ISSUES = [
+  {
+    id: 'reef-future', title: '藻礁與海岸未來', kicker: '匯海｜觀新藻礁',
+    perspectives: [
+      { label: '保育觀點', text: '藻礁是長時間累積的生態棲地，應以乾潮觀察與低干擾遊憩為優先。', source: '桃園市政府農業局｜觀新藻礁保護區' },
+      { label: '地方生活', text: '沿海居民關心漁業、交通與工作如何在保育規範下持續，期待有清楚的使用規則。', source: '新屋沿海地方訪談整理（提案資料）' }
+    ]
+  },
+  {
+    id: 'pond-city', title: '埤塘要留給誰？', kicker: '分流｜青塘園・八德埤塘',
+    perspectives: [
+      { label: '水利觀點', text: '埤塘仍有滯洪、灌溉與調節微氣候功能，維護水體比單純造景更重要。', source: '桃園市政府水務局｜埤塘活化政策' },
+      { label: '居民使用', text: '公園需要安全、遮蔭與親子活動，水岸設計應同時回應日常使用與生態需求。', source: '桃園埤塘公園公共設計討論（提案資料）' }
+    ]
+  },
+  {
+    id: 'river-recovery', title: '河川如何回到城市？', kicker: '貫穿｜老街溪・南崁溪',
+    perspectives: [
+      { label: '治理觀點', text: '污水接管、礫間淨化與持續監測，讓河川整治從工程完工走向長期管理。', source: '桃園市政府水務局｜老街溪整治資料' },
+      { label: '使用者觀點', text: '親水步道與自行車道讓人重新靠近河，但也需要在安全與生態之間持續調整。', source: '桃園水岸公共空間觀察（提案資料）' }
+    ]
+  }
+];
+
 // 水路故事線座標串聯（石門水庫 -> 八德埤塘 -> 老街溪 -> 青塘園 -> 許厝港 -> 觀新藻礁）
 const STORYLINE_COORDS = [
-  [24.8115, 121.2465], // 石門水庫
-  [24.9398, 121.3075], // 八德埤塘
-  [24.9518, 121.2175], // 老街溪
-  [25.0022, 121.2041], // 青塘園
-  [25.0752, 121.1895], // 許厝港濕地
-  [25.0163, 121.0558]  // 觀新藻礁
+  [24.8115, 121.2465], // 石門水庫｜源頭
+  [24.9398, 121.3075], // 八德埤塘｜分流
+  [25.0022, 121.2041], // 青塘園｜分流
+  [24.9518, 121.2175], // 老街溪｜貫穿
+  [25.0485, 121.2885], // 南崁溪｜貫穿
+  [25.0752, 121.1895], // 許厝港濕地｜匯海
+  [25.0163, 121.0558]  // 觀新藻礁｜匯海
 ];
 
 // 6 大水滴護照徽章定義

@@ -43,15 +43,17 @@
     </div>
   </header>
 
-  <!-- 主內容區：左地圖 + 右AI規劃側欄 -->
+  <!-- 主內容區：左地圖 + 右水路規劃側欄 -->
   <main class="app-layout">
     <!-- 左側：互動地圖區 -->
     <section class="map-section">
       <!-- 圖層篩選列 -->
       <div class="filter-bar">
+        <div class="chapter-nav" id="chapter-nav" aria-label="水路四章節"></div>
         <div class="filter-chips" id="filter-chips">
-          <button class="chip active" data-filter="all">🗺️ 全部景點</button>
-          <button class="chip" data-filter="water">💧 水域主軸</button>
+          <button class="chip active" data-filter="water">💧 水域主軸</button>
+          <label class="alongside-toggle"><input type="checkbox" id="toggle-alongside" /> <span>沿途順路</span></label>
+          <button class="chip" data-filter="all">🗺️ 全部</button>
           <button class="chip" data-filter="heritage">🏛️ 古蹟文化</button>
           <button class="chip" data-filter="factory">🏭 觀光工廠</button>
           <button class="chip chip-food" data-filter="food">🍜 美食市集</button>
@@ -80,19 +82,20 @@
       </div>
     </section>
 
-    <!-- 右側：AI 智慧行程規劃面板 -->
+    <!-- 右側：水路行程規劃面板 -->
     <aside class="planner-sidebar">
       <div class="sidebar-header">
-        <h2>🤖 AI 智慧行程規劃</h2>
-        <p>在地圖挑選想去的景點，AI 結合潮汐、季節與市政活動幫你串聯！</p>
+        <div class="sidebar-kicker">WATER ROUTE PLANNER</div>
+        <h2>跟著水走桃園</h2>
+        <p>先選一段水路，再讓行程工具處理潮汐、雨天與用餐。</p>
       </div>
 
       <!-- 快速範例路線 -->
       <div class="preset-bar">
-        <span class="preset-label">快速體驗：</span>
-        <button class="preset-btn" data-preset="family">👨‍👩‍👧 親子水文化</button>
-        <button class="preset-btn" data-preset="coast">🌊 海岸藻礁線</button>
-        <button class="preset-btn" data-preset="dam">🍁 石門賞楓行</button>
+        <span class="preset-label">水路範本：</span>
+        <button class="preset-btn" data-preset="downstream">↘️ 順流而下一日</button>
+        <button class="preset-btn" data-preset="reef">🪸 藻礁潮汐日</button>
+        <button class="preset-btn" data-preset="family">👨‍👩‍👧 親子水文化半日</button>
         <button class="preset-btn preset-random" data-preset="random">🎲 懶人一鍵規劃</button>
       </div>
 
@@ -129,6 +132,14 @@
             </select>
           </div>
         </div>
+        <div class="option-row">
+          <label for="opt-sort">行程排序</label>
+          <select id="opt-sort">
+            <option value="shortest" selected>📍 最短路線（地理距離）</option>
+            <option value="flow">🌊 順流而下（水路章節）</option>
+          </select>
+          <div class="field-hint">順流會依「源頭 → 分流 → 貫穿 → 匯海」安排，並顯示車程差。</div>
+        </div>
         <div id="days-recommend-hint" class="days-hint">💡 1 日遊建議選擇 <strong>3～5 個</strong>景點（不含午晚餐）</div>
         <div class="option-row two-col">
           <div>
@@ -158,7 +169,7 @@
       </div>
 
       <button id="btn-generate" class="generate-btn">
-        ✨ AI 智慧串聯行程
+        ✨ 產生水路行程
       </button>
 
       <!-- AI 生成結果區 -->
@@ -174,6 +185,13 @@
         <div id="ai-alerts" class="ai-alerts"></div>
         <div id="timeline-list" class="timeline-list"></div>
       </div>
+
+      <section class="water-issues-section" aria-labelledby="water-issues-title">
+        <div class="section-kicker">WATER STORIES</div>
+        <h3 id="water-issues-title">水議題故事卡</h3>
+        <p class="section-intro">同一條水路有不同人的生活與選擇，出發前先看三個現場。</p>
+        <div id="water-issues" class="water-issues"></div>
+      </section>
     </aside>
   </main>
 

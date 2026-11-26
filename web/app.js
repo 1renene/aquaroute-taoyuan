@@ -1,20 +1,25 @@
 // 狀態管理（L1 localStorage 自動保存）
-const STORAGE_KEY = 'aquaroute_taoyuan_state_v1';
+const STORAGE_KEY = 'aquaroute_taoyuan_state_v2';
 
 const defaultState = {
   selectedIds: [],
   unlockedBadges: [],
   solvedQuizzes: [],
   loggedInUser: null,
-  scienceMode: 'kid' // 'kid' | 'adult'
+  scienceMode: 'kid', // 'kid' | 'adult'
+  sortMode: 'shortest',
+  activeChapter: 'all',
+  showAlongside: false
 };
 
+let activeFilter = 'water';
+let activeChapter = 'all';
+let showAlongside = false;
 let state = loadState();
 let map;
 let markersLayer;
 let storylineLayer;
 let routeLayer;
-let activeFilter = 'all';
 let showStoryline = true;
 let currentModalSpotId = null;
 
@@ -22,8 +27,12 @@ function loadState() {
   try {
     // 支援 L2 分享碼網址參數恢復行程 (?trip=id1,id2,...)
     const params = new URLSearchParams(window.location.search);
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('aquaroute_taoyuan_state_v1') || 'null');
     const base = saved ? { ...defaultState, ...saved } : { ...defaultState };
+    base.selectedIds = (base.selectedIds || []).filter(id => SPOTS.some(s => s.id === id));
+    activeChapter = base.activeChapter || 'all';
+    showAlongside = Boolean(base.showAlongside);
+    activeFilter = showAlongside ? 'all' : 'water';
     if (params.has('trip')) {
       const tripIds = params.get('trip').split(',').filter(id => SPOTS.some(s => s.id === id));
       if (tripIds.length > 0) {
@@ -52,6 +61,10 @@ document.addEventListener('DOMContentLoaded', () => {
   bindEvents();
   renderSelectedList();
   updatePassportUI();
+  const sortSelect = document.getElementById('opt-sort');
+  if (sortSelect) sortSelect.value = state.sortMode || 'shortest';
+  const alongsideToggle = document.getElementById('toggle-alongside');
+  if (alongsideToggle) alongsideToggle.checked = showAlongside;
   saveState();
 
   // 若透過分享碼進入，自動展開行程並提示
@@ -80,7 +93,8 @@ function initMap() {
     maxZoom: 18,
     ...(isLocalFile ? {} : { subdomains: 'abc' }),
     detectRetina: true,
-    referrerPolicy: 'strict-origin-when-cross-origin'
+    referrerPolicy: 'strict-origin-when-cross-origin',
+    className: 'map-base-layer'
   }).addTo(map);
 
   markersLayer = L.layerGroup().addTo(map);
@@ -89,24 +103,35 @@ function initMap() {
 
   renderMarkers();
   renderStoryline();
+  renderChapterNav();
+  renderWaterIssues();
 }
 
 function renderMarkers() {
   markersLayer.clearLayers();
-  const filtered = activeFilter === 'all'
-    ? SPOTS
-    : SPOTS.filter(s => s.category === activeFilter);
-  const plannedIds = currentPlanContext
-    ? new Set(currentPlanContext.dayBuckets.flat().filter(s => !s.isMealSlot).map(s => s.id))
-    : null;
+  const filtered = SPOTS.filter(spot => {
+    if (activeChapter !== 'all' && spot.chapter !== activeChapter) return false;
+    if (activeFilter === 'water') return spot.category === 'water';
+    if (activeFilter === 'all') return showAlongside || spot.category === 'water';
+    return spot.category === activeFilter;
+  });
+  const plannedOrder = new Map();
+  if (currentPlanContext) {
+    currentPlanContext.dayBuckets.flat().filter(s => !s.isMealSlot).forEach((spot, index) => plannedOrder.set(spot.id, index + 1));
+  } else {
+    state.selectedIds.forEach((id, index) => plannedOrder.set(id, index + 1));
+  }
+  const hasPlanFocus = Boolean(currentPlanContext);
   const focusLegend = document.getElementById('map-focus-legend');
-  if (focusLegend) focusLegend.classList.toggle('hidden', !plannedIds);
+  if (focusLegend) focusLegend.classList.toggle('hidden', !hasPlanFocus);
 
   filtered.forEach(spot => {
-    const isPlanned = !plannedIds || plannedIds.has(spot.id);
+    const order = plannedOrder.get(spot.id);
+    const isPlanned = Boolean(order);
+    const markerState = isPlanned ? 'marker-planned' : 'marker-unselected';
     const icon = L.divIcon({
       className: '',
-      html: `<div class="custom-marker marker-${spot.category} ${isPlanned ? 'marker-planned' : 'marker-dimmed'}"><span>${spot.emoji}</span></div>`,
+      html: `<div class="custom-marker marker-${spot.category} ${markerState}"><span>${spot.emoji}</span>${order ? `<b class="marker-order" aria-label="行程第 ${order} 站">${order}</b>` : ''}</div>`,
       iconSize: [36, 36],
       iconAnchor: [18, 36]
     });
@@ -121,6 +146,28 @@ function renderMarkers() {
   });
 }
 
+function renderChapterNav() {
+  const nav = document.getElementById('chapter-nav');
+  if (!nav) return;
+  nav.innerHTML = `<button class="chapter-chip ${activeChapter === 'all' ? 'active' : ''}" data-chapter="all"><span>🌊</span><strong>全水路</strong><small>石門水庫 → 藻礁</small></button>` +
+    CHAPTERS.map(ch => `<button class="chapter-chip ${activeChapter === ch.id ? 'active' : ''}" data-chapter="${ch.id}" style="--chapter-color:${ch.color}"><span>${ch.emoji}</span><strong>${ch.label}</strong><small>${ch.sublabel}</small></button>`).join('');
+  nav.querySelectorAll('.chapter-chip').forEach(btn => btn.addEventListener('click', () => {
+    activeChapter = btn.dataset.chapter;
+    state.activeChapter = activeChapter;
+    activeFilter = 'water';
+    document.querySelectorAll('#filter-chips .chip').forEach(b => b.classList.toggle('active', b.dataset.filter === 'water'));
+    renderChapterNav();
+    renderMarkers();
+    saveState();
+  }));
+}
+
+function renderWaterIssues() {
+  const el = document.getElementById('water-issues');
+  if (!el || typeof WATER_ISSUES === 'undefined') return;
+  el.innerHTML = WATER_ISSUES.map(issue => `<article class="issue-card"><span>${issue.kicker}</span><h4>${issue.title}</h4>${issue.perspectives.map(p => `<p><b>${p.label}</b>${p.text}<small>來源：${p.source}</small></p>`).join('')}</article>`).join('');
+}
+
 // 點擊景點跳出快速選擇圖卡（加入行程 vs 深入了解互動）
 function buildQuickPopup(spot) {
   const isAdded = state.selectedIds.includes(spot.id);
@@ -129,7 +176,7 @@ function buildQuickPopup(spot) {
   wrap.innerHTML = `
     <span class="quick-popup-tag">${spot.categoryLabel}</span>
     <h4>${spot.emoji} ${spot.name}</h4>
-    <p>${spot.subtitle}<br><small>⏱️ 建議停留 ${spot.stayMinutes || 60} 分鐘${spot.openingHours ? `｜🕒 ${spot.openingHours}` : ''}</small>${spot.address ? `<br><small>📍 ${spot.address}</small>` : ''}</p>
+    <p>${spot.subtitle}<br><small>⏱️ 建議停留 ${spot.stayMinutes || 60} 分鐘${spot.openingHours ? `｜🕒 ${spot.openingHours}` : ''}</small>${spot.address ? `<br><small>📍 ${spot.address}</small>` : ''}${spot.waterRole ? `<br><small class="popup-water-role">💧 ${spot.waterRole}</small>` : ''}</p>
     ${spot.eventUrl ? `<a class="quick-popup-ext" href="${spot.eventUrl}" target="_blank" rel="noopener noreferrer">🔗 ${spot.eventUrlLabel || '前往官方活動頁面'} ↗</a>` : ''}
     <div class="quick-popup-actions">
       <button type="button" class="qp-btn qp-add ${isAdded ? 'added' : ''}">${isAdded ? '✔️ 已在行程' : '➕ 加入行程'}</button>
@@ -180,12 +227,23 @@ function renderStoryline() {
 
 // 綁定 UI 事件
 function bindEvents() {
+  document.getElementById('toggle-alongside')?.addEventListener('change', (event) => {
+    showAlongside = event.target.checked;
+    state.showAlongside = showAlongside;
+    activeFilter = showAlongside ? 'all' : 'water';
+    document.querySelectorAll('#filter-chips .chip').forEach(b => b.classList.toggle('active', b.dataset.filter === activeFilter));
+    renderMarkers();
+    saveState();
+  });
+
   // 圖層篩選
   document.querySelectorAll('#filter-chips .chip').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('#filter-chips .chip').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       activeFilter = btn.dataset.filter;
+      if (activeFilter !== 'water') activeChapter = 'all';
+      renderChapterNav();
       renderMarkers();
     });
   });
@@ -210,8 +268,15 @@ function bindEvents() {
   document.querySelectorAll('.preset-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const preset = btn.dataset.preset;
-      if (preset === 'family') {
-        state.selectedIds = ['shimen-dam', 'laojie-river', 'qingpu-pond', 'shanyi-robot'];
+      if (preset === 'downstream') {
+        state.selectedIds = ['shimen-dam', 'bade-pond', 'qingpu-pond', 'laojie-river', 'xucuogang', 'guanxin-reef'];
+        document.getElementById('opt-sort').value = 'flow';
+      } else if (preset === 'reef') {
+        state.selectedIds = ['xucuogang', 'guanxin-reef', 'yongan-conch'];
+        document.getElementById('opt-sort').value = 'flow';
+      } else if (preset === 'family') {
+        state.selectedIds = ['shimen-dam', 'qingpu-pond', 'laojie-river'];
+        document.getElementById('opt-sort').value = 'flow';
       } else if (preset === 'coast') {
         state.selectedIds = ['xucuogang', 'guanxin-reef', 'yongan-conch'];
       } else if (preset === 'dam') {
@@ -415,7 +480,7 @@ function openSpotModal(spotId) {
   document.getElementById('modal-emoji').textContent = spot.emoji;
   document.getElementById('modal-title').textContent = spot.name;
   document.getElementById('modal-subtitle').textContent = `${spot.subtitle}${spot.address ? `｜${spot.address}` : ''}${spot.openingHours ? `｜${spot.openingHours}` : ''}`;
-  document.getElementById('modal-story-pill').textContent = `🌊 水的旅程｜${spot.storyStep}`;
+  document.getElementById('modal-story-pill').textContent = `🌊 水的角色｜${spot.waterRole || spot.storyStep}`;
 
   updateScienceCardContent();
   renderQuiz(spot);
@@ -618,6 +683,11 @@ async function syncOfficialOpenApi() {
         eventUrl: item.TYWebsite || 'https://travel.tycg.gov.tw/',
         eventUrlLabel: '桃園觀光導覽網｜官方介紹頁',
         indoor: false,
+        chapter: null,
+        flowOrder: null,
+        waterRole: null,
+        waterSensitive: { tide: false, rain: true, season: false },
+        indoorAlt: null,
         badgeId: 'culture-walker',
         storyStep: '官方 Open API 即時同步景點',
         science: {
@@ -714,6 +784,30 @@ function optimizeDayOrder(spots, transport) {
   return bestPath;
 }
 
+function sortByWaterFlow(spots) {
+  const chapterRank = { source: 1, branch: 2, through: 3, sea: 4 };
+  return [...spots].sort((a, b) => {
+    const aRank = chapterRank[a.chapter] || 5;
+    const bRank = chapterRank[b.chapter] || 5;
+    return aRank - bRank || (a.flowOrder ?? 999) - (b.flowOrder ?? 999);
+  });
+}
+
+function routeMinutes(spots, transport) {
+  const routable = spots.filter(s => !s.isMealSlot);
+  return routable.slice(0, -1).reduce((total, spot, index) => total + estimateTravel(spot, routable[index + 1], transport).minutes, 0);
+}
+
+function buildSpotReason(spot, startStr, sortMode, weather) {
+  if (weather === 'rainy' && spot.indoor) return '雨天替換：室內場館保留水文化內容。';
+  if (spot.needsTide) return `潮汐理由：乾潮約 14:30，安排在 ${startStr} 前後觀察潮間帶。`;
+  if (sortMode === 'flow' && spot.chapter) {
+    const chapter = CHAPTERS.find(ch => ch.id === spot.chapter);
+    return `順流理由：${chapter?.label || '水路'}章，接續水從${chapter?.sublabel || '此段'}往下游的故事。`;
+  }
+  return '最短路線理由：依與前一站的估算車程安排。';
+}
+
 // 🤖 AI 智慧行程規劃引擎
 function generateItinerary() {
   if (state.selectedIds.length === 0) {
@@ -727,6 +821,7 @@ function generateItinerary() {
   const weather = document.getElementById('opt-weather').value;
   const includeSeasonal = document.getElementById('opt-seasonal').checked;
   const includeMeals = document.getElementById('opt-meals').checked;
+  const sortMode = document.getElementById('opt-sort')?.value || 'shortest';
 
   let chosenSpots = state.selectedIds.map(id => SPOTS.find(s => s.id === id)).filter(Boolean);
   const alerts = [];
@@ -735,10 +830,14 @@ function generateItinerary() {
   if (weather === 'rainy') {
     const outdoorCount = chosenSpots.filter(s => !s.indoor).length;
     if (outdoorCount > 0) {
-      chosenSpots = chosenSpots.filter(s => s.indoor);
-      const backups = ['laojie-river', 'yongan-conch', 'shanyi-robot'];
-      backups.forEach(bid => {
-        if (!chosenSpots.some(s => s.id === bid)) {
+      const replacements = chosenSpots.map(spot => {
+        if (spot.indoor || !spot.indoorAlt) return spot;
+        const alt = SPOTS.find(candidate => candidate.id === spot.indoorAlt && candidate.indoor);
+        return alt ? { ...alt, replacedFrom: spot.name } : spot;
+      });
+      chosenSpots = replacements;
+      ['laojie-river', 'yongan-conch', 'shanyi-robot'].forEach(bid => {
+        if (!chosenSpots.some(s => s.id === bid) && chosenSpots.some(s => !s.indoor)) {
           chosenSpots.push(SPOTS.find(s => s.id === bid));
         }
       });
@@ -758,8 +857,17 @@ function generateItinerary() {
     });
   }
 
-  // 先做整體地理順路排序，再平均切分天數，最後每日各自最佳化（含潮汐視窗）
-  const orderedAll = optimizeDayOrder(chosenSpots, transport);
+  // 預設維持最短路線；選擇順流時依四章節與上游到下游序號排序。
+  const shortestOrder = optimizeDayOrder(chosenSpots, transport);
+  const flowOrder = sortByWaterFlow(chosenSpots);
+  const orderedAll = sortMode === 'flow' ? flowOrder : shortestOrder;
+  const shortestMinutes = routeMinutes(shortestOrder, transport);
+  const flowMinutes = routeMinutes(flowOrder, transport);
+  if (sortMode === 'flow' && flowMinutes > shortestMinutes) {
+    alerts.push({ type: 'flow', text: `🌊 <strong>順流比較</strong>：依水路章節行走，估計比最短路線多 ${flowMinutes - shortestMinutes} 分鐘車程，換來從源頭一路看見水如何匯海。` });
+  } else if (sortMode === 'shortest' && flowMinutes > shortestMinutes) {
+    alerts.push({ type: 'flow', text: `📍 <strong>最短路線比較</strong>：目前節省約 ${flowMinutes - shortestMinutes} 分鐘車程；切換「順流而下」可完整走完水路章節。` });
+  }
   // 保留使用者選擇的完整天數，讓多日行程可以把景點拖到任一天。
   const dayBuckets = Array.from({ length: days }, () => []);
   orderedAll.forEach((spot, i) => {
@@ -769,7 +877,7 @@ function generateItinerary() {
 
   // 每天先排好景點，再插入「一小時用餐時段」；餐廳只作為選項，不會被強制加入路線。
   const optimizedBuckets = dayBuckets.map(bucket => {
-    const ordered = optimizeDayOrder(bucket, transport);
+    const ordered = sortMode === 'flow' ? sortByWaterFlow(bucket) : optimizeDayOrder(bucket, transport);
     if (includeMeals) {
       return injectMealsForDay(ordered, transport, weather, alerts);
     }
@@ -783,7 +891,9 @@ function generateItinerary() {
     });
   }
 
-  currentPlanContext = { dayBuckets: optimizedBuckets, baseAlerts: alerts, transport, audience, days };
+  state.sortMode = sortMode;
+  saveState();
+  currentPlanContext = { dayBuckets: optimizedBuckets, baseAlerts: alerts, transport, audience, days, sortMode, weather };
   renderItinerary();
 }
 
@@ -874,7 +984,7 @@ function getMealRecommendations(mealType, previous, next, daySpots, weather) {
 // 渲染行程時間軸與地圖路線（支援手動調整順序後即時重算）
 function renderItinerary() {
   if (!currentPlanContext) return;
-  const { dayBuckets, baseAlerts, transport, audience, days } = currentPlanContext;
+  const { dayBuckets, baseAlerts, transport, audience, days, sortMode = 'shortest', weather = 'sunny' } = currentPlanContext;
   const alerts = [...baseAlerts];
 
   // 行程產生或手動調整後，重新繪製景點標記以突出行程內的點。
@@ -959,11 +1069,14 @@ function renderItinerary() {
 
       clockMin += stay;
 
-      const audienceNote = audience === 'family'
+      const audienceNote = spot.waterRole || (audience === 'family'
         ? `親子推薦：開啟「兒童版」科普卡${BADGES.find(b => b.id === spot.badgeId)?.name ? `，現場答題解鎖「${BADGES.find(b => b.id === spot.badgeId).name}」` : ''}`
-        : spot.storyStep;
+        : spot.storyStep);
+      const reason = buildSpotReason(spot, startStr, sortMode, weather);
 
       exportLines.push(`${startStr}-${endStr} ${spot.name} (停留 ${stay} 分鐘)`);
+      exportLines.push(`  水的角色：${spot.waterRole || spot.storyStep || '沿途順路景點'}`);
+      exportLines.push(`  排序理由：${reason}`);
       if (spot.eventUrl) exportLines.push(`  活動連結：${spot.eventUrl}`);
 
       let legHtml = '';
@@ -999,6 +1112,7 @@ function renderItinerary() {
           <div class="timeline-content">
             <h4>${spot.emoji} ${spot.name} ${spot.mealBadge ? `<span class="meal-tag">${spot.mealBadge}</span>` : ''}<span class="stay-badge">停留 ${stay}分</span></h4>
             <p>${audienceNote}${extraNote ? `<br><small style="color:#b45309">${extraNote}</small>` : ''}</p>
+            <div class="route-reason">${reason}</div>
             ${spot.eventUrl ? `<a class="ext-event-link" href="${spot.eventUrl}" target="_blank" rel="noopener noreferrer">🔗 ${spot.eventUrlLabel || '官方活動連結'} ↗</a>` : ''}
           </div>
           <div class="reorder-controls">
