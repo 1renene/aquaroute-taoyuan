@@ -165,19 +165,20 @@ function renderChapterNav() {
 function renderWaterIssues() {
   const el = document.getElementById('water-issues');
   if (!el || typeof WATER_ISSUES === 'undefined') return;
-  el.innerHTML = WATER_ISSUES.map(issue => `<article class="issue-card"><span>${issue.kicker}</span><h4>${issue.title}</h4>${issue.perspectives.map(p => `<p><b>${p.label}</b>${p.text}<small>來源：${p.source}</small></p>`).join('')}</article>`).join('');
+  el.innerHTML = WATER_ISSUES.map(issue => `<article class="issue-card"><span>${issue.kicker}</span><h4>${issue.title}</h4>${issue.perspectives.map(p => `<p><b>${p.label}</b>${p.text}<small>來源：${(p.sources || []).map(source => `<a href="${source.url}" target="_blank" rel="noopener noreferrer">${source.label} ↗</a>`).join('、')}</small></p>`).join('')}</article>`).join('');
 }
 
 // 點擊景點跳出快速選擇圖卡（加入行程 vs 深入了解互動）
 function buildQuickPopup(spot) {
   const isAdded = state.selectedIds.includes(spot.id);
+  const officialUrl = spot.officialUrl;
   const wrap = document.createElement('div');
   wrap.className = 'quick-popup';
   wrap.innerHTML = `
     <span class="quick-popup-tag">${spot.categoryLabel}</span>
     <h4>${spot.emoji} ${spot.name}</h4>
     <p>${spot.subtitle}<br><small>建議停留 ${spot.stayMinutes || 60} 分鐘${spot.openingHours ? `｜${spot.openingHours}` : ''}</small>${spot.address ? `<br><small>${spot.address}</small>` : ''}${spot.waterRole ? `<br><small class="popup-water-role">${spot.waterRole}</small>` : ''}</p>
-    ${spot.eventUrl ? `<a class="quick-popup-ext" href="${spot.eventUrl}" target="_blank" rel="noopener noreferrer">${spot.eventUrlLabel || '前往官方活動頁面'} ↗</a>` : ''}
+    ${officialUrl ? `<a class="quick-popup-ext" href="${officialUrl}" target="_blank" rel="noopener noreferrer">${spot.officialUrlLabel || '官方頁面'} ↗</a>` : ''}
     <div class="quick-popup-actions">
       <button type="button" class="qp-btn qp-add ${isAdded ? 'added' : ''}">${isAdded ? '已在行程' : '加入行程'}</button>
       <button type="button" class="qp-btn qp-interact">深入了解</button>
@@ -487,9 +488,9 @@ function openSpotModal(spotId) {
   updateModalAddButton();
 
   const extLink = document.getElementById('modal-event-link');
-  if (spot.eventUrl) {
-    extLink.href = spot.eventUrl;
-    extLink.textContent = `${spot.eventUrlLabel || '前往官方活動頁面'} ↗`;
+  if (spot.officialUrl) {
+    extLink.href = spot.officialUrl;
+    extLink.textContent = `${spot.officialUrlLabel || '官方頁面'} ↗`;
     extLink.classList.remove('hidden');
   } else {
     extLink.classList.add('hidden');
@@ -663,15 +664,19 @@ async function syncOfficialOpenApi() {
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const json = await res.json();
-    const list = Array.isArray(json) ? json : (json.Infos || json.data || []);
+    // 桃園 Open API 目前回傳 { Infos: { Info: [...] } }；保留舊版
+    // 陣列/data 形狀的 fallback，避免 API 改版時整批同步失效。
+    const list = Array.isArray(json)
+      ? json
+      : (Array.isArray(json?.Infos?.Info) ? json.Infos.Info : (Array.isArray(json?.data) ? json.data : []));
     let added = 0;
     list.slice(0, 12).forEach(item => {
-      const lat = parseFloat(item.Py);
-      const lng = parseFloat(item.Px);
+      const lat = parseFloat(item['North-Latitude'] ?? item.Py ?? item.Latitude ?? item.lat);
+      const lng = parseFloat(item['East-Longitude'] ?? item.Px ?? item.Longitude ?? item.lng);
       if (!item.Name || isNaN(lat) || isNaN(lng)) return;
       if (SPOTS.some(s => s.name.includes(item.Name) || item.Name.includes(s.name))) return;
       SPOTS.push({
-        id: `api-${item.InfoId || Math.random().toString(36).slice(2, 7)}`,
+        id: `api-${item.Id || item.InfoId || Math.random().toString(36).slice(2, 7)}`,
         name: item.Name,
         subtitle: item.Add || '桃園觀光導覽網 Open API 即時匯入',
         category: 'heritage',
@@ -680,8 +685,8 @@ async function syncOfficialOpenApi() {
         lat,
         lng,
         stayMinutes: 60,
-        eventUrl: item.TYWebsite || 'https://travel.tycg.gov.tw/',
-        eventUrlLabel: '桃園觀光導覽網｜官方介紹頁',
+        officialUrl: getApiOfficialUrl(item),
+        officialUrlLabel: getApiOfficialLabel(item),
         indoor: false,
         chapter: null,
         flowOrder: null,
@@ -715,6 +720,22 @@ async function syncOfficialOpenApi() {
   } finally {
     btn.textContent = '已同步官方資料';
   }
+}
+
+function getApiOfficialUrl(item) {
+  const links = item.Links?.Link;
+  const list = Array.isArray(links) ? links : (links ? [links] : []);
+  const official = list.find(link => /官方網站|官方頁面/i.test(link.Subject || '') && link.Src);
+  const raw = official?.Src || item.TYWebsite;
+  if (!raw) return null;
+  return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+}
+
+function getApiOfficialLabel(item) {
+  const links = item.Links?.Link;
+  const list = Array.isArray(links) ? links : (links ? [links] : []);
+  const official = list.find(link => /官方網站|官方頁面/i.test(link.Subject || '') && link.Src);
+  return official ? `${item.Name}｜${official.Subject}` : (item.TYWebsite ? `桃園觀光導覽網｜${item.Name}` : null);
 }
 
 // 🧭 順路最佳化演算法（最近鄰居 + 潮汐/夜市時間窗評分，避免折返繞路）
@@ -1077,7 +1098,7 @@ function renderItinerary() {
       exportLines.push(`${startStr}-${endStr} ${spot.name} (停留 ${stay} 分鐘)`);
       exportLines.push(`  水的角色：${spot.waterRole || spot.storyStep || '沿途順路景點'}`);
       exportLines.push(`  排序理由：${reason}`);
-      if (spot.eventUrl) exportLines.push(`  活動連結：${spot.eventUrl}`);
+      if (spot.officialUrl) exportLines.push(`  官方連結：${spot.officialUrl}`);
 
       let legHtml = '';
       const immediateNext = daySpots[sIdx + 1];
@@ -1113,7 +1134,7 @@ function renderItinerary() {
             <h4>${spot.emoji} ${spot.name} ${spot.mealBadge ? `<span class="meal-tag">${spot.mealBadge}</span>` : ''}<span class="stay-badge">停留 ${stay}分</span></h4>
             <p>${audienceNote}${extraNote ? `<br><small style="color:#b45309">${extraNote}</small>` : ''}</p>
             <div class="route-reason">${reason}</div>
-            ${spot.eventUrl ? `<a class="ext-event-link" href="${spot.eventUrl}" target="_blank" rel="noopener noreferrer">${spot.eventUrlLabel || '官方活動連結'} ↗</a>` : ''}
+            ${spot.officialUrl ? `<a class="ext-event-link" href="${spot.officialUrl}" target="_blank" rel="noopener noreferrer">${spot.officialUrlLabel || '官方頁面'} ↗</a>` : ''}
           </div>
           <div class="reorder-controls">
             <button type="button" class="reorder-btn" title="上移順序" data-day="${dIdx}" data-idx="${sIdx}" data-dir="-1" ${sIdx === 0 ? 'disabled' : ''}>▲</button>

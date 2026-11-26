@@ -778,6 +778,47 @@ SPOTS.push(
   makeFoodSpot({ id: 'senlin-riverside-cafe', name: '森鄰水岸景觀咖啡館', district: '復興區', address: '桃園市復興區澤仁里溪口台2號', subtitle: '大漢溪谷景觀咖啡與下午茶', lat: 24.8384, lng: 121.3618, mealType: 'dinner', mealSlots: ['lunch', 'dinner'], stayMinutes: 90, hours: '10:00–19:00', highlight: '可眺望大漢溪與新溪口吊橋，提供排餐、火鍋與下午茶。', emoji: '☕' })
 );
 
+// 24 個策展站點的官方連結。網址只採用 Open API 回傳的 TYWebsite 或 Links.Link，
+// 沒有確定頁面的站點保留 null，介面不會把名稱拼成搜尋網址。
+const CURATED_SPOT_IDS = [
+  'shimen-dam', 'xiaowulai-skywalk', 'sankeng-riverside', 'bade-pond', 'qingpu-pond',
+  'laojie-river', 'hutoushan-park', 'nankan-riverside', 'xucuogang', 'guanxin-reef',
+  'yongan-harbor', 'xinwu-green-tunnel', 'daxi-street', 'litengfang-house', 'hengshan-art',
+  'yongan-conch', 'shanyi-robot', 'choco-republic', 'daxi-flower-fest', 'shimen-fish-street',
+  'zhongzhen-market', 'zhongli-nightmarket', 'taoyuan-nightmarket', 'xingren-nightmarket'
+];
+
+const CURATED_OFFICIAL_URLS = {
+  'shimen-dam': { url: 'https://travel.tycg.gov.tw/zh-tw/travel/attraction/351', label: '桃園觀光導覽網｜石門水庫' },
+  'xiaowulai-skywalk': { url: 'https://skywalk.tycg.gov.tw/index.aspx?openExternalBrowser=1', label: '小烏來天空步道｜官方網站' },
+  'sankeng-riverside': { url: 'https://travel.tycg.gov.tw/zh-tw/travel/attraction/1002', label: '桃園觀光導覽網｜三坑自然生態公園' },
+  'bade-pond': { url: 'https://badepond.blogspot.com/', label: '八德埤塘自然生態公園｜官方網站' },
+  'qingpu-pond': { url: 'https://travel.tycg.gov.tw/zh-tw/travel/attraction/506', label: '桃園觀光導覽網｜青塘園' },
+  'laojie-river': { url: 'https://ljriver.org.tw/index.php', label: '老街溪河川教育中心｜官方網站' },
+  'hutoushan-park': { url: 'https://travel.tycg.gov.tw/zh-tw/travel/attraction/971', label: '桃園觀光導覽網｜虎頭山環保公園' },
+  'nankan-riverside': { url: 'https://travel.tycg.gov.tw/zh-tw/travel/attraction/1265', label: '桃園觀光導覽網｜南崁溪水岸自行車道' },
+  'xucuogang': { url: 'https://travel.tycg.gov.tw/zh-tw/travel/attraction/961', label: '桃園觀光導覽網｜許厝港濕地' },
+  'guanxin-reef': { url: 'http://algal-reef.tycg.gov.tw/', label: '觀新藻礁｜官方網站' },
+  'yongan-harbor': { url: 'https://travel.tycg.gov.tw/zh-tw/travel/attraction/314', label: '桃園觀光導覽網｜永安漁港' },
+  'xinwu-green-tunnel': { url: 'https://travel.tycg.gov.tw/zh-tw/travel/attraction/311', label: '桃園觀光導覽網｜新屋綠色走廊' },
+  'daxi-street': { url: 'https://travel.tycg.gov.tw/zh-tw/travel/attraction/414', label: '桃園觀光導覽網｜大溪老街' },
+  'litengfang-house': { url: 'http://wem.tycg.gov.tw/index.jsp', label: '李騰芳古宅｜官方網站' },
+  'hengshan-art': { url: 'https://tmofa.tycg.gov.tw/', label: '橫山書法藝術館｜官方網站' },
+  'yongan-conch': { url: 'https://www.hakka.tycg.gov.tw/cp.aspx?n=15952', label: '永安海螺文化體驗園區｜官方網站' },
+  'shanyi-robot': { url: 'http://robot.shayangye.com/', label: '祥儀機器人夢工廠｜官方網站' },
+  'choco-republic': { url: 'https://www.republicofchocolate.com.tw/', label: '77 巧克力共和國｜官方網站' }
+};
+
+SPOTS.forEach(spot => {
+  const official = CURATED_OFFICIAL_URLS[spot.id];
+  spot.isCurated = CURATED_SPOT_IDS.includes(spot.id);
+  spot.officialUrl = official?.url || null;
+  spot.officialUrlLabel = official?.label || (spot.isCurated ? '在桃園觀光導覽網搜尋' : null);
+  // 清除舊版通用 eventUrl，避免任何舊渲染路徑繞過 officialUrl 規則。
+  spot.eventUrl = spot.officialUrl;
+  spot.eventUrlLabel = spot.officialUrlLabel;
+});
+
 // 水路主架構欄位。以集中式補值保留舊分享碼與官方 API 動態景點的相容性。
 const WATER_ROUTE_META = {
   'shimen-dam': { chapter: 'source', flowOrder: 10, waterRole: '把大漢溪的雨水收進桃園的生命水庫。', waterSensitive: { tide: false, rain: true, season: true }, indoorAlt: 'hengshan-art' },
@@ -814,23 +855,29 @@ SPOTS.forEach(spot => {
 const WATER_ISSUES = [
   {
     id: 'reef-future', title: '藻礁與海岸未來', kicker: '匯海｜觀新藻礁',
+    relatedPoiIds: ['guanxin-reef', 'xucuogang'],
     perspectives: [
-      { label: '保育觀點', text: '藻礁是長時間累積的生態棲地，應以乾潮觀察與低干擾遊憩為優先。', source: '桃園市政府農業局｜觀新藻礁保護區' },
-      { label: '地方生活', text: '沿海居民關心漁業、交通與工作如何在保育規範下持續，期待有清楚的使用規則。', source: '新屋沿海地方訪談整理（提案資料）' }
+      { label: '保育觀點', text: '藻礁是長時間累積的生態棲地，應以乾潮觀察與低干擾遊憩為優先。', sources: [{ label: '桃園觀光導覽網｜觀新藻礁生態系野生動物保護區', url: 'https://travel.tycg.gov.tw/zh-tw/travel/attraction/1454' }] }
     ]
   },
   {
     id: 'pond-city', title: '埤塘要留給誰？', kicker: '分流｜青塘園・八德埤塘',
+    relatedPoiIds: ['bade-pond', 'qingpu-pond'],
     perspectives: [
-      { label: '水利觀點', text: '埤塘仍有滯洪、灌溉與調節微氣候功能，維護水體比單純造景更重要。', source: '桃園市政府水務局｜埤塘活化政策' },
-      { label: '居民使用', text: '公園需要安全、遮蔭與親子活動，水岸設計應同時回應日常使用與生態需求。', source: '桃園埤塘公園公共設計討論（提案資料）' }
+      { label: '水利與公共空間', text: '埤塘同時是灌溉、生態與日常休憩的水體，設計公園時仍需保留水的調節功能。', sources: [
+        { label: '桃園觀光導覽網｜八德埤塘自然生態公園', url: 'https://travel.tycg.gov.tw/zh-tw/travel/attraction/505' },
+        { label: '桃園觀光導覽網｜青塘園', url: 'https://travel.tycg.gov.tw/zh-tw/travel/attraction/506' }
+      ] }
     ]
   },
   {
     id: 'river-recovery', title: '河川如何回到城市？', kicker: '貫穿｜老街溪・南崁溪',
+    relatedPoiIds: ['laojie-river', 'nankan-riverside'],
     perspectives: [
-      { label: '治理觀點', text: '污水接管、礫間淨化與持續監測，讓河川整治從工程完工走向長期管理。', source: '桃園市政府水務局｜老街溪整治資料' },
-      { label: '使用者觀點', text: '親水步道與自行車道讓人重新靠近河，但也需要在安全與生態之間持續調整。', source: '桃園水岸公共空間觀察（提案資料）' }
+      { label: '治理與親水', text: '污水接管、礫間淨化與河岸步道，讓河川整治從工程完工走向長期管理與日常使用。', sources: [
+        { label: '老街溪河川教育中心｜官方網站', url: 'https://ljriver.org.tw/index.php' },
+        { label: '桃園觀光導覽網｜南崁溪水岸自行車道', url: 'https://travel.tycg.gov.tw/zh-tw/travel/attraction/1265' }
+      ] }
     ]
   }
 ];

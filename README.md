@@ -19,6 +19,14 @@
 - 行程卡排序、跨日拖放、景點替換與移除
 - Google Maps 導航、TXT 匯出、PDF 列印與分享碼
 
+## 官方連結檢查
+
+策展站點的 `officialUrl` 只採用桃園觀光導覽網 API 的正式頁面或 `Links.Link` 官方網站欄位；沒有確認網址的站點不會渲染連結。檢查狀態碼：
+
+```bash
+node scripts/check-official-links.mjs
+```
+
 ## 檔案結構
 
 ```text
