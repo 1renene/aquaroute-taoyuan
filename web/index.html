@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="styles.css?v=20261127-stage3" />
+  <link rel="stylesheet" href="styles.css?v=20261127-stage3-fix" />
 </head>
 <body>
   <!-- 頂部導覽列 -->
@@ -25,9 +25,9 @@
 
     <div class="topbar-actions">
       <!-- 水滴收集進度 -->
-      <button id="btn-passport" class="pill-btn passport-btn" title="查看我的水滴護照">
+      <button id="btn-passport" class="pill-btn passport-btn" title="查看我的桃園水路印記">
         <span class="water-drop" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.8c-1.5 3-6.1 7.1-6.1 11.5a6.1 6.1 0 1 0 12.2 0C18.1 9.9 13.5 5.8 12 2.8Z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
-        <span class="progress-text">水滴護照 <strong id="badge-count">0</strong>/6</span>
+        <span class="progress-text">水路印記 <strong id="badge-count">0</strong>/<span id="badge-total">9</span></span>
         <span class="progress-bar-mini"><span id="progress-fill" style="width: 0%"></span></span>
       </button>
 
@@ -210,7 +210,7 @@
       </section>
       </div>
       <div class="sidebar-panel passport-panel hidden" data-sidebar-panel="passport" role="tabpanel">
-        <div class="passport-tab-hero"><span class="section-kicker">WATER PASSPORT</span><h2>水滴護照</h2><p>走過水路現場，收集你的桃園水故事。</p></div>
+        <div class="passport-tab-hero"><span class="section-kicker">TAOYUAN WATER MARKS</span><h2>桃園水路印記</h2><p>走過水路現場，收集水與土地留下的地方記憶。</p></div>
         <button type="button" class="generate-btn passport-open-btn" id="btn-open-passport-tab">查看我的水滴護照</button>
       </div>
       <div class="sidebar-bottom-action"><button id="btn-generate-sticky" class="generate-btn" type="button">產生水路行程</button></div>
@@ -331,8 +331,8 @@
     <div class="modal-card passport-modal-card">
       <button class="modal-close" id="close-passport-modal">×</button>
       <div class="passport-header">
-        <h2>我的桃園水滴護照</h2>
-        <p>閱讀科普圖卡並答對挑戰題，收集 6 大桃園水文化徽章！</p>
+        <h2>我的桃園水路印記</h2>
+        <p>閱讀科普圖卡並答對挑戰題，依類別收集 9 枚桃園水文化徽章！</p>
       </div>
       <div class="badges-grid" id="badges-grid"></div>
       <div class="passport-footer">
@@ -349,6 +349,6 @@
   <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="data.js"></script>
-  <script src="app.js?v=20261127-stage3"></script>
+  <script src="app.js?v=20261127-stage3-fix"></script>
 </body>
 </html>

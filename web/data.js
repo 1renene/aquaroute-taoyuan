@@ -248,7 +248,7 @@ const SPOTS = [
     lng: 121.3182,
     stayMinutes: 90,
     indoor: true,
-    badgeId: 'culture-walker',
+    badgeId: 'maker-inspector',
     storyStep: '支線探索：桃園工業大城的科技轉型體驗',
     science: {
       kid: {
@@ -372,7 +372,7 @@ const SPOTS = [
     eventUrl: 'https://travel.tycg.gov.tw/zh-tw/travel/attraction/811',
     eventUrlLabel: '桃園觀光導覽網｜巧克力共和國',
     indoor: true,
-    badgeId: 'culture-walker',
+    badgeId: 'maker-inspector',
     storyStep: '支線探索：桃園食品工業與水資源潔淨製程',
     science: {
       kid: {
@@ -434,7 +434,7 @@ const SPOTS = [
     eventUrl: 'https://travel.tycg.gov.tw/zh-tw/travel/attraction/305',
     eventUrlLabel: '桃園觀光導覽網｜虎頭山環保公園',
     indoor: false,
-    badgeId: 'river-watcher',
+    badgeId: 'ecology-restorer',
     storyStep: '③ 河川穿城：從昔日垃圾山變身守護南崁溪的綠地',
     science: {
       kid: {
@@ -518,8 +518,8 @@ const SPOTS = [
   },
   {
     id: 'zhongzhen-market',
-    name: '忠貞市場・龍岡米干（午餐推薦）',
-    subtitle: '滇緬多元族群美食・手沖米干與水米文化',
+    name: '特色小吃：米干',
+    subtitle: '忠貞市場・滇緬多元族群美食與水米文化',
     category: 'food',
     categoryLabel: '🍜 美食市集',
     mealType: 'lunch',
@@ -530,7 +530,7 @@ const SPOTS = [
     eventUrl: 'https://travel.tycg.gov.tw/zh-tw/travel/attraction/1164',
     eventUrlLabel: '桃園觀光導覽網｜忠貞新村文化園區',
     indoor: true,
-    badgeId: 'culture-walker',
+    badgeId: 'food-memory',
     storyStep: '美食補給：桃園大圳灌溉稻米與滇緬孤軍飲食的跨文化融合',
     science: {
       kid: {
@@ -689,7 +689,7 @@ const SPOTS = [
     eventUrl: 'https://travel.tycg.gov.tw/zh-tw/travel/attraction/1129',
     eventUrlLabel: '桃園觀光導覽網｜三坑自然生態公園',
     indoor: false,
-    badgeId: 'dam-explorer',
+    badgeId: 'ecology-restorer',
     storyStep: '① 源頭蓄水：大漢溪畔的湧泉生態池與自行車起點',
     science: {
       kid: {
@@ -746,7 +746,7 @@ function makeFoodSpot({ id, name, district, address, subtitle, lat, lng, mealTyp
     id, name, subtitle: `${district}・${subtitle}`, category: 'food', categoryLabel: '🍜 美食市集',
     mealType, mealSlots, emoji, lat, lng, stayMinutes, indoor, address, openingHours: hours,
     eventUrl: 'https://travel.tycg.gov.tw/zh-tw/travel', eventUrlLabel: '桃園觀光導覽網｜在地美食資訊',
-    badgeId: 'culture-walker', storyStep: `美食補給：${district}的在地飲食與水文化旅程`,
+    badgeId: 'food-memory', storyStep: `美食補給：${district}的在地飲食與水文化旅程`,
     science: {
       kid: { title: `${name}小吃探險`, content: `${highlight}。可以把這一站安排在水文化景點之間，補充體力再繼續旅行！` },
       adult: { title: `${district}${name}｜桃園地方飲食節點`, content: `${highlight}地址：${address}。建議時段：${hours}，適合停留約 ${stayMinutes} 分鐘。` }
@@ -757,9 +757,6 @@ function makeFoodSpot({ id, name, district, address, subtitle, lat, lng, mealTyp
 
 SPOTS.push(
   makeFoodSpot({ id: 'yonghe-market', name: '永和市場周邊（林記蚵仔粥／排隊燒肉飯）', district: '桃園區', address: '桃園市桃園區永樂街94號', subtitle: '舊城台味早午餐聚落', lat: 24.9996, lng: 121.3108, stayMinutes: 45, hours: '07:00–13:30', highlight: '蚵仔粥、現炸燒肉與蒸蛋組成桃園舊城區的人氣早午餐。' }),
-  makeFoodSpot({ id: 'zhongzhen-rice-noodle', name: '忠貞米干／忠貞誠米干－本店', district: '中壢區', address: '桃園市中壢區中正五路210號／前龍街38號', subtitle: '龍岡眷村滇緬早午餐', lat: 24.9290, lng: 121.2520, stayMinutes: 60, hours: '08:00–14:00', highlight: '純米手工米干搭配半熟蛋包與豌豆粉，適合接續忠貞新村文化探索。' }),
-  makeFoodSpot({ id: 'amei-rice-noodle', name: '阿美米干1981（忠貞市場）', district: '平鎮區', address: '桃園市平鎮區中山路62號', subtitle: '滇緬米干與眷村飲食文化', lat: 24.9291, lng: 121.2524, stayMinutes: 60, hours: '08:00–21:00', highlight: '肉蛋米干、破酥包與大薄片，適合搭配忠貞新村文化園區。', mealSlots: ['lunch', 'dinner'] }),
-  makeFoodSpot({ id: 'xiangwei-rice-noodle', name: '鄉味米干', district: '平鎮區', address: '桃園市平鎮區中山路112號', subtitle: '忠貞市場在地米干', lat: 24.9283, lng: 121.2526, stayMinutes: 60, hours: '09:00–14:30', highlight: '湯頭濃郁、份量實在，是忠貞市場核心區的日常美食。' }),
   makeFoodSpot({ id: 'tina-bade', name: 'TINA廚房－八德店', district: '八德區', address: '桃園市八德區興豐路1315號', subtitle: '八德埤塘景觀餐廳', lat: 24.9289, lng: 121.3184, stayMinutes: 90, hours: '11:00–20:00', highlight: '坐落八德埤塘自然生態公園旁，提供有機蔬食自助吧與排餐。', mealSlots: ['lunch', 'dinner'], emoji: '🥗' }),
   makeFoodSpot({ id: 'lao-abo-dougan', name: '大溪老街＆老阿伯現滷豆干', district: '大溪區', address: '桃園市大溪區和平路／中正路37號', subtitle: '百年老街豆干小吃', lat: 24.8831, lng: 121.2870, stayMinutes: 90, hours: '10:00–18:00', highlight: '現滷豆干、黃金蛋與老街小吃，適合和大溪水運文化一起探索。', mealSlots: ['lunch', 'dinner'], emoji: '🍢' }),
   makeFoodSpot({ id: 'yinzao-jiao', name: '隱灶腳百年老厝餐館', district: '大溪區', address: '桃園市大溪區中央路36-1號', subtitle: '百年老宅客家台菜', lat: 24.8841, lng: 121.2857, stayMinutes: 90, hours: '11:00–14:30', highlight: '百年三合院老宅中的客家與台式合菜，適合多人聚餐。', emoji: '🍲' }),
@@ -893,12 +890,23 @@ const STORYLINE_COORDS = [
   [25.0163, 121.0558]  // 觀新藻礁｜匯海
 ];
 
-// 6 大水滴護照徽章定義
+// 桃園水路印記徽章定義：依水路、生態、文化與生活分類收集。
+const BADGE_GROUPS = [
+  { id: 'water-route', icon: '💧', name: '水路主線', description: '從源頭、埤塘到河海的水路故事' },
+  { id: 'ecology', icon: '🌿', name: '生態守望', description: '認識復育公園、溪流與濕地棲地' },
+  { id: 'culture', icon: '🏛️', name: '水岸文化', description: '沿著水路遇見聚落、工藝與地方記憶' },
+  { id: 'life', icon: '🍜', name: '水路滋味', description: '收集和水、米、漁港有關的在地飲食' },
+  { id: 'season', icon: '🌸', name: '四季現場', description: '跟著官方活動走進當季桃園' }
+];
+
 const BADGES = [
-  { id: 'dam-explorer', icon: '🏔️', name: '水庫巡禮者', desc: '完成石門水庫科普挑戰' },
-  { id: 'pond-explorer', icon: '🦆', name: '埤塘探險家', desc: '探索桃園千塘文化並答題' },
-  { id: 'river-watcher', icon: '🏞️', name: '河川觀察員', desc: '認識老街溪開蓋重生故事' },
-  { id: 'reef-guardian', icon: '🪸', name: '藻礁守護者', desc: '守護海岸濕地與千年藻礁' },
-  { id: 'culture-walker', icon: '🏛️', name: '文化行旅者', desc: '探索桃園古蹟或觀光工廠' },
-  { id: 'season-chaser', icon: '🌸', name: '四季追花人', desc: '參與官方當期季節活動科普' }
+  { id: 'dam-explorer', group: 'water-route', icon: '🏔️', name: '源頭巡禮者', desc: '完成石門水庫與上游水源科普挑戰' },
+  { id: 'pond-explorer', group: 'water-route', icon: '🦆', name: '埤塘探險家', desc: '探索桃園千塘文化並答題' },
+  { id: 'river-watcher', group: 'water-route', icon: '🏞️', name: '河川觀察員', desc: '認識老街溪與南崁溪的復育故事' },
+  { id: 'reef-guardian', group: 'water-route', icon: '🪸', name: '海岸守護者', desc: '守護許厝港濕地與千年藻礁' },
+  { id: 'ecology-restorer', group: 'ecology', icon: '🌱', name: '復育行動家', desc: '認識虎頭山、三坑等生態復育現場' },
+  { id: 'culture-walker', group: 'culture', icon: '🏛️', name: '水岸行旅者', desc: '探索桃園聚落、古蹟與地方工藝' },
+  { id: 'maker-inspector', group: 'culture', icon: '🏭', name: '水路創意家', desc: '走進觀光工廠，看見地方產業轉型' },
+  { id: 'food-memory', group: 'life', icon: '🍜', name: '水路味覺家', desc: '收集活魚、米干與水岸小吃記憶' },
+  { id: 'season-chaser', group: 'season', icon: '🌸', name: '四季現場者', desc: '參與官方當期季節活動科普' }
 ];

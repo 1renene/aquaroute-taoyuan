@@ -480,6 +480,7 @@ function applySidebarWidth(width) {
 
 function initSidebarLayout() {
   const sidebar = document.querySelector('.planner-sidebar');
+  const appLayout = document.querySelector('.app-layout');
   const handle = document.getElementById('sidebar-resize-handle');
   if (!sidebar || !handle) return;
   const storedWidth = Number(safeStorageGet('aquaroute_sidebar_width'));
@@ -487,8 +488,14 @@ function initSidebarLayout() {
 
   document.querySelectorAll('.sidebar-tab').forEach(tab => tab.addEventListener('click', () => setSidebarTab(tab.dataset.sidebarTab)));
   document.getElementById('btn-sidebar-collapse')?.addEventListener('click', () => {
+    if (window.matchMedia('(max-width: 900px)').matches) {
+      showToast('窄螢幕請使用底部「地圖／行程」分頁切換');
+      return;
+    }
     sidebarCollapsed = !sidebarCollapsed;
     sidebar.classList.toggle('is-collapsed', sidebarCollapsed);
+    appLayout?.classList.toggle('is-sidebar-collapsed', sidebarCollapsed);
+    document.documentElement.style.setProperty('--sidebar-width', sidebarCollapsed ? '52px' : `${sidebarWidth}px`);
     const button = document.getElementById('btn-sidebar-collapse');
     button.setAttribute('aria-expanded', String(!sidebarCollapsed));
     button.setAttribute('aria-label', sidebarCollapsed ? '展開側欄' : '收合側欄');
@@ -1470,21 +1477,29 @@ function exportItineraryTxt() {
 function updatePassportUI() {
   const count = state.unlockedBadges.length;
   document.getElementById('badge-count').textContent = count;
+  document.getElementById('badge-total').textContent = BADGES.length;
   document.getElementById('progress-fill').style.width = `${(count / BADGES.length) * 100}%`;
 }
 
 function renderPassportGrid() {
   const grid = document.getElementById('badges-grid');
-  grid.innerHTML = BADGES.map(b => {
-    const unlocked = state.unlockedBadges.includes(b.id);
-    return `
-      <div class="badge-card ${unlocked ? 'unlocked' : ''}">
-        <div class="badge-icon">${b.icon}</div>
-        <div class="badge-name">${b.name}</div>
-        <div class="badge-desc">${unlocked ? '已收集' : b.desc}</div>
-      </div>
-    `;
-  }).join('');
+  const groups = BADGE_GROUPS.map(group => ({
+    ...group,
+    badges: BADGES.filter(badge => badge.group === group.id)
+  })).filter(group => group.badges.length > 0);
+  grid.innerHTML = groups.map(group => `
+    <section class="badge-group" aria-labelledby="badge-group-${group.id}">
+      <div class="badge-group-heading"><span>${group.icon}</span><h3 id="badge-group-${group.id}">${group.name}</h3><small>${group.description}</small></div>
+      <div class="badge-group-grid">${group.badges.map(b => {
+        const unlocked = state.unlockedBadges.includes(b.id);
+        return `<div class="badge-card ${unlocked ? 'unlocked' : ''}">
+          <div class="badge-icon">${b.icon}</div>
+          <div class="badge-name">${b.name}</div>
+          <div class="badge-desc">${unlocked ? '已收集' : b.desc}</div>
+        </div>`;
+      }).join('')}</div>
+    </section>
+  `).join('');
 }
 
 // Toast 提示：同一時間只顯示一則，其餘排隊；資訊訊息 5 秒後自動消失。

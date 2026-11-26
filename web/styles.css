@@ -1668,6 +1668,32 @@ body {
   .map-focus-legend { right: 10px; bottom: 60px; }
 }
 
+/* Final collapse and detail modal overrides. */
+.app-layout.is-sidebar-collapsed { grid-template-columns: minmax(0, 1fr) 52px; }
+.planner-sidebar.is-collapsed > *:not(.sidebar-resize-handle):not(.sidebar-tabs) { visibility: hidden; pointer-events: none; }
+.planner-sidebar.is-collapsed .sidebar-tabs { visibility: visible; pointer-events: auto; margin: 0; padding: 10px 8px; flex-direction: column; }
+.planner-sidebar.is-collapsed .sidebar-tab { display: none; }
+.planner-sidebar.is-collapsed .sidebar-collapse { display: block; margin: 0; }
+.spot-modal-card { overflow: hidden; display: flex; flex-direction: column; max-height: min(90vh, 760px); }
+.spot-modal-card .spot-body { overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
+.spot-modal-card .modal-close { position: absolute; top: 12px; right: 14px; z-index: 20; }
+.badge-group { margin-bottom: 18px; }
+.badge-group-heading { display: flex; align-items: baseline; gap: 6px; margin-bottom: 8px; }
+.badge-group-heading > span { font-size: 20px; }
+.badge-group-heading h3 { color: var(--color-primary-strong); font-size: 15px; }
+.badge-group-heading small { color: var(--color-text-subtle); font-size: 11px; }
+.badge-group-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+@media (max-width: 900px) {
+  .app-layout.is-sidebar-collapsed { grid-template-columns: 1fr; }
+  .planner-sidebar.is-collapsed { display: none; }
+}
+
+@media (max-width: 520px) {
+  .badge-group-grid { grid-template-columns: repeat(2, 1fr); }
+  .spot-modal-card { max-height: calc(100dvh - 24px); }
+}
+
 /* DESIGN REFRESH — AquaRoute visual language from DESIGN.md + ui/ux pro max */
 :root {
   --color-source: #1E5AA8;
@@ -1764,6 +1790,32 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .login-btn { width: 58px; padding: 8px 5px; white-space: nowrap; overflow: hidden; font-size: 11px; }
 }
 
+/* Fixes for collapsible sidebar and long spot detail content. */
+.app-layout.is-sidebar-collapsed { grid-template-columns: minmax(0, 1fr) 52px; }
+.planner-sidebar.is-collapsed > *:not(.sidebar-resize-handle):not(.sidebar-tabs) { visibility: hidden; pointer-events: none; }
+.planner-sidebar.is-collapsed .sidebar-tabs { visibility: visible; pointer-events: auto; margin: 0; padding: 10px 8px; flex-direction: column; }
+.planner-sidebar.is-collapsed .sidebar-tab { display: none; }
+.planner-sidebar.is-collapsed .sidebar-collapse { display: block; margin: 0; }
+.spot-modal-card { overflow: hidden; display: flex; flex-direction: column; max-height: min(90vh, 760px); }
+.spot-modal-card .spot-body { overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
+.spot-modal-card .modal-close { position: absolute; top: 12px; right: 14px; z-index: 20; }
+.badge-group { margin-bottom: 18px; }
+.badge-group-heading { display: flex; align-items: baseline; gap: 6px; margin-bottom: 8px; }
+.badge-group-heading > span { font-size: 20px; }
+.badge-group-heading h3 { color: var(--color-primary-strong); font-size: 15px; }
+.badge-group-heading small { color: var(--color-text-subtle); font-size: 11px; }
+.badge-group-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+@media (max-width: 900px) {
+  .app-layout.is-sidebar-collapsed { grid-template-columns: 1fr; }
+  .planner-sidebar.is-collapsed { display: none; }
+}
+
+@media (max-width: 520px) {
+  .badge-group-grid { grid-template-columns: repeat(2, 1fr); }
+  .spot-modal-card { max-height: calc(100dvh - 24px); }
+}
+
 /* Stage 3 overrides follow the original visual refresh rules so the compact layout wins. */
 .app-layout { grid-template-columns: minmax(0, 1fr) var(--sidebar-width); }
 .filter-bar { flex-direction: row; align-items: center; padding: 8px 12px; gap: 12px; }
@@ -1840,4 +1892,31 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .filter-bar { padding: 6px 10px; gap: 6px; }
   .map-corner-controls { right: 10px; bottom: 12px; }
   .map-focus-legend { right: 10px; bottom: 60px; }
+}
+
+/* Final overrides: keep the collapse affordance visible and lock detail scrolling. */
+.app-layout.is-sidebar-collapsed { grid-template-columns: minmax(0, 1fr) 52px; }
+.planner-sidebar.is-collapsed > *:not(.sidebar-resize-handle):not(.sidebar-tabs) { visibility: hidden; pointer-events: none; }
+.planner-sidebar.is-collapsed .sidebar-tabs { visibility: visible; pointer-events: auto; margin: 0; padding: 10px 8px; flex-direction: column; }
+.planner-sidebar.is-collapsed .sidebar-tab { display: none; }
+.planner-sidebar.is-collapsed .sidebar-collapse { display: block; margin: 0; }
+.spot-modal-card { overflow: hidden; display: flex; flex-direction: column; max-height: min(90vh, 760px); }
+.spot-modal-card .spot-body { overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
+.spot-modal-card .modal-close { position: absolute; top: 12px; right: 14px; z-index: 20; }
+.badge-group { margin-bottom: 18px; }
+.badge-group-heading { display: flex; align-items: baseline; gap: 6px; margin-bottom: 8px; }
+.badge-group-heading > span { font-size: 20px; }
+.badge-group-heading h3 { color: var(--color-primary-strong); font-size: 15px; }
+.badge-group-heading small { color: var(--color-text-subtle); font-size: 11px; }
+.badge-group-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+@media (max-width: 900px) {
+  .app-layout.is-sidebar-collapsed { grid-template-columns: 1fr; }
+  .planner-sidebar.is-collapsed { display: none; }
+}
+@media (max-width: 520px) {
+  .badge-group-grid { grid-template-columns: repeat(2, 1fr); }
+  .spot-modal-card { max-height: calc(100dvh - 24px); }
+}
+@media (max-width: 520px) {
+  .passport-btn { min-width: 94px; }
 }
