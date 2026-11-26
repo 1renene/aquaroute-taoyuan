@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="styles.css?v=20261127-stage2" />
+  <link rel="stylesheet" href="styles.css?v=20261127-stage3" />
 </head>
 <body>
   <!-- 頂部導覽列 -->
@@ -36,6 +36,9 @@
         <span id="sync-status" class="sync-pill" title="L1 本機自動保存中">
           <span class="dot-live"></span> 本機已存
         </span>
+        <button id="btn-sync-api" class="sync-api-btn" title="同步桃園觀光導覽網官方資料" aria-label="同步官方資料">
+          <span aria-hidden="true">↻</span><span>官方同步</span>
+        </button>
         <button id="btn-login" class="pill-btn login-btn">
           <span id="login-label">登入同步</span>
         </button>
@@ -50,28 +53,28 @@
       <!-- 圖層篩選列 -->
       <div class="filter-bar">
         <div class="chapter-nav" id="chapter-nav" aria-label="水路四章節"></div>
-        <div class="filter-chips" id="filter-chips">
-          <button class="chip active" data-filter="water">水域主軸</button>
-          <label class="alongside-toggle"><input type="checkbox" id="toggle-alongside" /> <span>沿途順路</span></label>
-          <button class="chip" data-filter="all">全部</button>
-          <button class="chip" data-filter="heritage">古蹟文化</button>
-          <button class="chip" data-filter="factory">觀光工廠</button>
-          <button class="chip chip-food" data-filter="food">美食市集</button>
-          <button class="chip chip-seasonal" data-filter="seasonal">當期活動</button>
-        </div>
-        <button id="btn-storyline" class="storyline-toggle active" title="顯示水庫→埤塘→河川→海岸故事連線">
-          水路故事線
-        </button>
-        <button id="btn-sync-api" class="storyline-toggle" title="即時從桃園觀光導覽網 Open API 抓取最新景點">
-          同步官方資料
-        </button>
-        <div id="map-focus-legend" class="map-focus-legend hidden" aria-live="polite">
-          <span>行程景點</span><span class="legend-dim">淡化：未排程</span>
+        <div class="category-filter-wrap">
+          <label class="sr-only" for="category-filter">沿途分類</label>
+          <select id="category-filter" class="category-filter" aria-label="沿途分類">
+            <option value="water">水域主軸</option>
+            <option value="all">全部景點</option>
+            <option value="heritage">古蹟文化</option>
+            <option value="factory">觀光工廠</option>
+            <option value="food">美食市集</option>
+            <option value="seasonal">當期活動</option>
+          </select>
         </div>
       </div>
 
       <!-- Leaflet 地圖容器 -->
       <div id="map" class="map-container"></div>
+      <div class="map-corner-controls" aria-label="地圖圖層控制">
+        <button id="btn-storyline" class="map-icon-toggle active" title="顯示或隱藏水路故事線" aria-label="顯示或隱藏水路故事線" aria-pressed="true">〰</button>
+        <button id="btn-plan-focus" class="map-icon-toggle" title="淡化未排程景點" aria-label="淡化未排程景點" aria-pressed="false">◎</button>
+      </div>
+      <div id="map-focus-legend" class="map-focus-legend hidden" aria-live="polite">
+        <span>◎</span><span>行程景點</span><span class="legend-dim">未排程已淡化</span>
+      </div>
 
       <!-- 地圖左下角當期市政活動浮動提示 -->
       <div class="live-event-banner" id="live-event-banner">
@@ -84,6 +87,14 @@
 
     <!-- 右側：水路行程規劃面板 -->
     <aside class="planner-sidebar">
+      <button class="sidebar-resize-handle" id="sidebar-resize-handle" type="button" role="separator" aria-label="調整側欄寬度" aria-orientation="vertical" tabindex="0" title="拖曳或使用方向鍵調整側欄寬度">⋮</button>
+      <div class="sidebar-tabs" role="tablist" aria-label="行程工具分頁">
+        <button class="sidebar-tab active" role="tab" aria-selected="true" data-sidebar-tab="plan">規劃</button>
+        <button class="sidebar-tab" role="tab" aria-selected="false" data-sidebar-tab="explore">探索</button>
+        <button class="sidebar-tab" role="tab" aria-selected="false" data-sidebar-tab="passport">護照</button>
+        <button class="sidebar-collapse" id="btn-sidebar-collapse" type="button" aria-label="收合側欄" aria-expanded="true" title="收合側欄">‹</button>
+      </div>
+      <div class="sidebar-panel" data-sidebar-panel="plan" role="tabpanel">
       <div class="sidebar-header">
         <div class="sidebar-kicker">WATER ROUTE PLANNER</div>
         <h2>跟著水走桃園</h2>
@@ -111,7 +122,9 @@
       </div>
 
       <!-- AI 規劃條件設定 -->
-      <div class="ai-options">
+      <details class="planning-options" id="planning-options">
+        <summary>規劃條件 <span class="planning-summary-value">1 日・親子・自駕</span></summary>
+        <div class="ai-options">
         <div class="option-row two-col">
           <div>
             <label>出遊天數</label>
@@ -166,7 +179,8 @@
           <input type="checkbox" id="opt-meals" checked />
           <span>預留午／晚餐時間並推薦附近美食</span>
         </label>
-      </div>
+        </div>
+      </details>
 
       <button id="btn-generate" class="generate-btn">
         產生水路行程
@@ -185,15 +199,28 @@
         <div id="ai-alerts" class="ai-alerts"></div>
         <div id="timeline-list" class="timeline-list"></div>
       </div>
+      </div>
 
+      <div class="sidebar-panel hidden" data-sidebar-panel="explore" role="tabpanel">
       <section class="water-issues-section" aria-labelledby="water-issues-title">
         <div class="section-kicker">WATER STORIES</div>
         <h3 id="water-issues-title">水議題故事卡</h3>
         <p class="section-intro">同一條水路有不同人的生活與選擇，出發前先看三個現場。</p>
         <div id="water-issues" class="water-issues"></div>
       </section>
+      </div>
+      <div class="sidebar-panel passport-panel hidden" data-sidebar-panel="passport" role="tabpanel">
+        <div class="passport-tab-hero"><span class="section-kicker">WATER PASSPORT</span><h2>水滴護照</h2><p>走過水路現場，收集你的桃園水故事。</p></div>
+        <button type="button" class="generate-btn passport-open-btn" id="btn-open-passport-tab">查看我的水滴護照</button>
+      </div>
+      <div class="sidebar-bottom-action"><button id="btn-generate-sticky" class="generate-btn" type="button">產生水路行程</button></div>
     </aside>
   </main>
+
+  <nav class="mobile-view-tabs" aria-label="檢視切換">
+    <button class="mobile-view-tab active" type="button" data-mobile-view="map" aria-selected="true"><span aria-hidden="true">⌖</span>地圖</button>
+    <button class="mobile-view-tab" type="button" data-mobile-view="plan" aria-selected="false"><span aria-hidden="true">☷</span>行程</button>
+  </nav>
 
   <!-- 懶人行程規劃入口 -->
   <div id="lazy-plan-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lazy-plan-title">
@@ -211,7 +238,7 @@
             <select id="lazy-days">
               <option value="1">1 日遊</option>
               <option value="2">2 日遊</option>
-              <option value="3" selected>3 日遊</option>
+              <option value="3">3 日遊</option>
               <option value="4">4 日遊</option>
               <option value="5">5 日遊</option>
             </select>
@@ -322,6 +349,6 @@
   <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="data.js"></script>
-  <script src="app.js?v=20261127-stage2"></script>
+  <script src="app.js?v=20261127-stage3"></script>
 </body>
 </html>

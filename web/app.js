@@ -21,13 +21,27 @@ let markersLayer;
 let storylineLayer;
 let routeLayer;
 let showStoryline = true;
+let mapFocusMode = false;
 let currentModalSpotId = null;
+let activeSidebarTab = 'plan';
+let sidebarWidth = 420;
+let sidebarCollapsed = false;
+let toastQueue = [];
+let toastShowing = false;
+
+function safeStorageGet(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+
+function safeStorageSet(key, value) {
+  try { localStorage.setItem(key, value); } catch { /* 瀏覽器封鎖儲存時維持目前畫面可用 */ }
+}
 
 function loadState() {
   try {
     // 支援 L2 分享碼網址參數恢復行程 (?trip=id1,id2,...)
     const params = new URLSearchParams(window.location.search);
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('aquaroute_taoyuan_state_v1') || 'null');
+    const saved = JSON.parse(safeStorageGet(STORAGE_KEY) || safeStorageGet('aquaroute_taoyuan_state_v1') || 'null');
     const base = saved ? { ...defaultState, ...saved } : { ...defaultState };
     base.selectedIds = (base.selectedIds || []).filter(id => SPOTS.some(s => s.id === id));
     activeChapter = base.activeChapter || 'all';
@@ -46,7 +60,7 @@ function loadState() {
 }
 
 function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  safeStorageSet(STORAGE_KEY, JSON.stringify(state));
   const syncPill = document.getElementById('sync-status');
   if (state.loggedInUser) {
     syncPill.innerHTML = `<span class="dot-live"></span> 雲端已同步 (${state.loggedInUser})`;
@@ -59,12 +73,17 @@ function saveState() {
 document.addEventListener('DOMContentLoaded', () => {
   initMap();
   bindEvents();
+  initSidebarLayout();
+  initMobileViewTabs();
   renderSelectedList();
   updatePassportUI();
   const sortSelect = document.getElementById('opt-sort');
   if (sortSelect) sortSelect.value = state.sortMode || 'shortest';
   const alongsideToggle = document.getElementById('toggle-alongside');
   if (alongsideToggle) alongsideToggle.checked = showAlongside;
+  const categoryFilter = document.getElementById('category-filter');
+  if (categoryFilter) categoryFilter.value = activeFilter;
+  updatePlanningSummary();
   saveState();
 
   // 若透過分享碼進入，自動展開行程並提示
@@ -132,14 +151,14 @@ function renderMarkers() {
   } else {
     state.selectedIds.forEach((id, index) => plannedOrder.set(id, index + 1));
   }
-  const hasPlanFocus = Boolean(currentPlanContext);
+  const hasPlanFocus = Boolean(currentPlanContext && mapFocusMode);
   const focusLegend = document.getElementById('map-focus-legend');
   if (focusLegend) focusLegend.classList.toggle('hidden', !hasPlanFocus);
 
   filtered.forEach(spot => {
     const order = plannedOrder.get(spot.id);
     const isPlanned = Boolean(order);
-    const markerState = isPlanned ? 'marker-planned' : 'marker-unselected';
+    const markerState = isPlanned ? 'marker-planned' : (mapFocusMode ? 'marker-dimmed' : 'marker-unselected');
     const icon = L.divIcon({
       className: '',
       html: `<div class="custom-marker marker-${spot.category} chapter-${spot.chapter || 'alongside'} ${markerState}"><span>${spot.emoji}</span>${order ? `<b class="marker-order" aria-label="行程第 ${order} 站">${order}</b>` : ''}</div>`,
@@ -166,7 +185,8 @@ function renderChapterNav() {
     activeChapter = btn.dataset.chapter;
     state.activeChapter = activeChapter;
     activeFilter = 'water';
-    document.querySelectorAll('#filter-chips .chip').forEach(b => b.classList.toggle('active', b.dataset.filter === 'water'));
+    const categoryFilter = document.getElementById('category-filter');
+    if (categoryFilter) categoryFilter.value = 'water';
     renderChapterNav();
     renderMarkers();
     saveState();
@@ -243,21 +263,18 @@ function bindEvents() {
     showAlongside = event.target.checked;
     state.showAlongside = showAlongside;
     activeFilter = showAlongside ? 'all' : 'water';
-    document.querySelectorAll('#filter-chips .chip').forEach(b => b.classList.toggle('active', b.dataset.filter === activeFilter));
+    const categoryFilter = document.getElementById('category-filter');
+    if (categoryFilter) categoryFilter.value = activeFilter;
     renderMarkers();
     saveState();
   });
 
   // 圖層篩選
-  document.querySelectorAll('#filter-chips .chip').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#filter-chips .chip').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      activeFilter = btn.dataset.filter;
-      if (activeFilter !== 'water') activeChapter = 'all';
-      renderChapterNav();
-      renderMarkers();
-    });
+  document.getElementById('category-filter')?.addEventListener('change', (event) => {
+    activeFilter = event.target.value;
+    if (activeFilter !== 'water') activeChapter = 'all';
+    renderChapterNav();
+    renderMarkers();
   });
 
   // 水路故事線切換
@@ -265,7 +282,15 @@ function bindEvents() {
   storyBtn.addEventListener('click', () => {
     showStoryline = !showStoryline;
     storyBtn.classList.toggle('active', showStoryline);
+    storyBtn.setAttribute('aria-pressed', String(showStoryline));
     renderStoryline();
+  });
+
+  document.getElementById('btn-plan-focus')?.addEventListener('click', (event) => {
+    mapFocusMode = !mapFocusMode;
+    event.currentTarget.classList.toggle('active', mapFocusMode);
+    event.currentTarget.setAttribute('aria-pressed', String(mapFocusMode));
+    renderMarkers();
   });
 
   // 同步桃園觀光導覽網 Open API
@@ -347,6 +372,11 @@ function bindEvents() {
 
   // AI 生成行程
   document.getElementById('btn-generate').addEventListener('click', generateItinerary);
+  document.getElementById('btn-generate-sticky')?.addEventListener('click', generateItinerary);
+  document.getElementById('btn-open-passport-tab')?.addEventListener('click', () => {
+    renderPassportGrid();
+    document.getElementById('passport-modal').classList.remove('hidden');
+  });
 
   // 產生分享碼 (L2)
   document.getElementById('btn-share-trip').addEventListener('click', () => {
@@ -417,6 +447,100 @@ function bindEvents() {
     renderSelectedList();
     updateModalAddButton();
   });
+}
+
+function updatePlanningSummary() {
+  const summary = document.querySelector('.planning-summary-value');
+  if (!summary) return;
+  const days = document.getElementById('opt-days')?.value || '1';
+  const audience = document.getElementById('opt-audience');
+  const transport = document.getElementById('opt-transport');
+  summary.textContent = `${days} 日・${audience?.selectedOptions[0]?.textContent || '親子'}・${transport?.selectedOptions[0]?.textContent || '自駕'}`;
+}
+
+function setSidebarTab(tabName) {
+  activeSidebarTab = tabName;
+  document.querySelectorAll('.sidebar-tab').forEach(tab => {
+    const active = tab.dataset.sidebarTab === tabName;
+    tab.classList.toggle('active', active);
+    tab.setAttribute('aria-selected', String(active));
+  });
+  document.querySelectorAll('[data-sidebar-panel]').forEach(panel => {
+    panel.classList.toggle('hidden', panel.dataset.sidebarPanel !== tabName);
+  });
+  document.querySelector('.planner-sidebar')?.classList.toggle('showing-explore', tabName === 'explore');
+}
+
+function applySidebarWidth(width) {
+  sidebarWidth = Math.max(320, Math.min(560, Math.round(width)));
+  document.documentElement.style.setProperty('--sidebar-width', `${sidebarWidth}px`);
+  safeStorageSet('aquaroute_sidebar_width', String(sidebarWidth));
+  requestAnimationFrame(() => map?.invalidateSize());
+}
+
+function initSidebarLayout() {
+  const sidebar = document.querySelector('.planner-sidebar');
+  const handle = document.getElementById('sidebar-resize-handle');
+  if (!sidebar || !handle) return;
+  const storedWidth = Number(safeStorageGet('aquaroute_sidebar_width'));
+  if (storedWidth) applySidebarWidth(storedWidth);
+
+  document.querySelectorAll('.sidebar-tab').forEach(tab => tab.addEventListener('click', () => setSidebarTab(tab.dataset.sidebarTab)));
+  document.getElementById('btn-sidebar-collapse')?.addEventListener('click', () => {
+    sidebarCollapsed = !sidebarCollapsed;
+    sidebar.classList.toggle('is-collapsed', sidebarCollapsed);
+    const button = document.getElementById('btn-sidebar-collapse');
+    button.setAttribute('aria-expanded', String(!sidebarCollapsed));
+    button.setAttribute('aria-label', sidebarCollapsed ? '展開側欄' : '收合側欄');
+    button.textContent = sidebarCollapsed ? '›' : '‹';
+    requestAnimationFrame(() => map?.invalidateSize());
+  });
+
+  let dragging = false;
+  let startX = 0;
+  let startWidth = sidebarWidth;
+  const onMove = event => {
+    if (!dragging) return;
+    applySidebarWidth(startWidth + (startX - event.clientX));
+  };
+  const onUp = () => {
+    dragging = false;
+    document.body.classList.remove('resizing-sidebar');
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+  };
+  handle.addEventListener('pointerdown', event => {
+    if (window.matchMedia('(max-width: 900px)').matches) return;
+    dragging = true;
+    startX = event.clientX;
+    startWidth = sidebarWidth;
+    handle.setPointerCapture?.(event.pointerId);
+    document.body.classList.add('resizing-sidebar');
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  });
+  handle.addEventListener('keydown', event => {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      applySidebarWidth(sidebarWidth + (event.key === 'ArrowLeft' ? 16 : -16));
+    }
+    if (event.key === 'Home') { event.preventDefault(); applySidebarWidth(320); }
+    if (event.key === 'End') { event.preventDefault(); applySidebarWidth(560); }
+  });
+  ['opt-days', 'opt-audience', 'opt-transport'].forEach(id => document.getElementById(id)?.addEventListener('change', updatePlanningSummary));
+}
+
+function initMobileViewTabs() {
+  document.querySelectorAll('.mobile-view-tab').forEach(tab => tab.addEventListener('click', () => {
+    const view = tab.dataset.mobileView;
+    document.body.classList.toggle('mobile-show-plan', view === 'plan');
+    document.querySelectorAll('.mobile-view-tab').forEach(button => {
+      const active = button.dataset.mobileView === view;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-selected', String(active));
+    });
+    requestAnimationFrame(() => map?.invalidateSize());
+  }));
 }
 
 function openLazyPlanModal() {
@@ -1186,7 +1310,9 @@ function renderItinerary() {
   }).join('');
 
   const alertsEl = document.getElementById('ai-alerts');
-  alertsEl.innerHTML = alerts.map(a => `<div class="ai-alert alert-${a.type}">${a.text}</div>`).join('');
+  alertsEl.innerHTML = alerts.length
+    ? `<details class="alert-summary" open><summary>行程提醒 <span>${alerts.length}</span></summary><div class="alert-summary-list">${alerts.map(a => `<div class="ai-alert alert-${a.type}">${a.text}</div>`).join('')}</div></details>`
+    : '';
 
   timelineEl.innerHTML = `<div class="manual-tip">可用右側 <strong>▲ ▼</strong> 微調，或直接拖曳行程卡到其他 Day；路線與時間會即時重算。用餐先保留時間，選定餐點後才加入路線。</div>` + daysHtml;
 
@@ -1361,12 +1487,28 @@ function renderPassportGrid() {
   }).join('');
 }
 
-// Toast 提示
+// Toast 提示：同一時間只顯示一則，其餘排隊；資訊訊息 5 秒後自動消失。
 let toastTimer;
 function showToast(msg) {
+  toastQueue.push(msg);
+  if (toastShowing) return;
+  showNextToast();
+}
+
+function showNextToast() {
   const el = document.getElementById('toast');
-  el.textContent = msg;
+  const next = toastQueue.shift();
+  if (!el || !next) {
+    toastShowing = false;
+    return;
+  }
+  toastShowing = true;
+  el.textContent = next;
   el.classList.remove('hidden');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+  toastTimer = setTimeout(() => {
+    el.classList.add('hidden');
+    toastShowing = false;
+    showNextToast();
+  }, 5000);
 }
